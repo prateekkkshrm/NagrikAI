@@ -59,7 +59,8 @@ import {
 } from "lucide-react";
 
 const GREEN = "#0f9f76";
-const MAX_REPORT_GPS_ACCURACY_METERS = 30;
+const MAX_REPORT_GPS_ACCURACY_METERS = 500;
+const FAST_GPS_SETTLE_ACCURACY_METERS = 100;
 const REPORT_CATEGORY_GROUPS = [
   {
     id: "roads",
@@ -300,7 +301,25 @@ function App() {
   const [draftEvidencePath, setDraftEvidencePath] = useState(null);
   const [imageCategoryCheck, setImageCategoryCheck] = useState(null);
   const [imageCheckStatus, setImageCheckStatus] = useState("idle");
+  const photoCheckSeqRef = useRef(0);
   const [challengeParentId, setChallengeParentId] = useState(null);
+
+  const handlePhotoChange = (nextPhoto) => {
+    photoCheckSeqRef.current += 1;
+    setDraftEvidencePath(null);
+    setImageCategoryCheck(null);
+    setImageCheckStatus("idle");
+    setPhoto(nextPhoto);
+  };
+
+  const handleCategoryChange = (nextCategory) => {
+    if (nextCategory !== category) {
+      photoCheckSeqRef.current += 1;
+      setImageCategoryCheck(null);
+      setImageCheckStatus("idle");
+      setCategory(nextCategory);
+    }
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -535,9 +554,9 @@ function App() {
       }
 
       const position = await new Promise((resolve, reject) => {
-        const MIN_SAMPLES = 3;
-        const MIN_COLLECTION_MS = 3000;
-        const MAX_COLLECTION_MS = 20000;
+        const MIN_SAMPLES = 2;
+        const MIN_COLLECTION_MS = 2000;
+        const MAX_COLLECTION_MS = 6000;
         const startedAt = Date.now();
         let bestPosition = null;
         let sampleCount = 0;
@@ -590,7 +609,7 @@ function App() {
           if (
             sampleCount >= MIN_SAMPLES &&
             Date.now() - startedAt >= MIN_COLLECTION_MS &&
-            bestPosition.coords.accuracy <= MAX_REPORT_GPS_ACCURACY_METERS
+            bestPosition.coords.accuracy <= FAST_GPS_SETTLE_ACCURACY_METERS
           ) {
             finish();
           }
@@ -1148,7 +1167,9 @@ function App() {
     locationSource === "manual_adjusted"
       ? Number.isFinite(activeReportLocation?.lat) &&
         Number.isFinite(activeReportLocation?.lng)
-      : locationStatus === "success" &&
+      : (locationStatus === "success" || locationStatus === "low-accuracy") &&
+        Number.isFinite(activeReportLocation?.lat) &&
+        Number.isFinite(activeReportLocation?.lng) &&
         Number.isFinite(activeReportLocation?.accuracy) &&
         activeReportLocation.accuracy <= MAX_REPORT_GPS_ACCURACY_METERS;
   const requirePreciseReportLocation = () => {
@@ -1163,9 +1184,86 @@ function App() {
     return false;
   };
 
+  const runImmediatePhotoAnalysis = async ({
+    targetPhoto = photo,
+    targetCategory = category,
+    targetTitle = issue,
+    targetDescription = description,
+    existingPath = draftEvidencePath,
+  } = {}) => {
+    if (!targetPhoto?.file) return null;
+
+    const seq = ++photoCheckSeqRef.current;
+    setImageCheckStatus("loading");
+    setImageCategoryCheck(null);
+
+    if (!isSupabaseConfigured) {
+      const failResult = {
+        ok: false,
+        verified: false,
+        confidence: null,
+        reason: "Supabase image verification is unavailable.",
+      };
+      if (seq === photoCheckSeqRef.current) {
+        setImageCategoryCheck(failResult);
+        setImageCheckStatus("error");
+      }
+      return { uploadedPath: existingPath, categoryCheck: failResult };
+    }
+
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      if (!authData?.user) {
+        throw new Error("Please sign in to run AI image analysis.");
+      }
+
+      const uploadedPath = existingPath || await uploadEvidenceFile(targetPhoto.file, authData.user.id);
+      if (seq !== photoCheckSeqRef.current) return null;
+      if (!existingPath) setDraftEvidencePath(uploadedPath);
+
+      const categoryCheck = await verifyReportPhotoCategory({
+        photoPath: uploadedPath,
+        category: targetCategory,
+        title: String(targetTitle || "").trim(),
+        description: String(targetDescription || "").trim(),
+      });
+      if (seq !== photoCheckSeqRef.current) return null;
+
+      setImageCategoryCheck(categoryCheck);
+      setImageCheckStatus(
+        !categoryCheck.ok ? "error" : categoryCheck.verified ? "verified" : "rejected"
+      );
+      return { uploadedPath, categoryCheck };
+    } catch (error) {
+      if (seq !== photoCheckSeqRef.current) return null;
+      const failResult = {
+        ok: false,
+        verified: false,
+        confidence: null,
+        reason: error?.message || "AI image verification failed.",
+      };
+      setImageCategoryCheck(failResult);
+      setImageCheckStatus("error");
+      return { uploadedPath: existingPath, categoryCheck: failResult };
+    }
+  };
+
+  useEffect(() => {
+    if (!photo?.file) return;
+    if (imageCheckStatus !== "idle") return;
+    if (!["Capture report", "Review report"].includes(screen)) return;
+    runImmediatePhotoAnalysis();
+  }, [photo, category, screen, imageCheckStatus]);
+
   const toggleFilter = (name) => setFilters(v => v.includes(name) ? v.filter(x => x !== name) : [...v, name]);
   const checkNearbyReports = async () => {
     if (duplicateStatus === "loading") return;
+
+    if (imageCheckStatus === "loading") {
+      notify("AI is finishing your photo check. Please wait a moment.");
+      return;
+    }
 
     if (photo?.source === "gallery" && galleryLocationConfirmed !== true) {
       notify("Confirm or adjust the gallery photo location before checking duplicates.");
@@ -1197,37 +1295,19 @@ function App() {
     setDuplicateReports([]);
     setDuplicateError("");
     setDuplicateStatus("loading");
-    setImageCategoryCheck(null);
-    setImageCheckStatus("loading");
     go("Possible duplicate");
 
     try {
-      const { data: authData, error: authError } =
-        await supabase.auth.getUser();
-
-      if (authError) throw authError;
-      if (!authData?.user) {
-        throw new Error("Please sign in before checking nearby reports.");
+      let categoryCheck = imageCategoryCheck;
+      if (imageCheckStatus !== "verified" || !categoryCheck?.verified || !draftEvidencePath) {
+        const analysis = await runImmediatePhotoAnalysis();
+        categoryCheck = analysis?.categoryCheck || categoryCheck;
       }
 
-      const uploadedPath = draftEvidencePath || await uploadEvidenceFile(photo.file, authData.user.id);
-      if (!draftEvidencePath) setDraftEvidencePath(uploadedPath);
-
-      const categoryCheck = await verifyReportPhotoCategory({
-        photoPath: uploadedPath,
-        category,
-        title: issue.trim(),
-        description: description.trim(),
-      });
-      setImageCategoryCheck(categoryCheck);
-      setImageCheckStatus(
-        !categoryCheck.ok ? "error" : categoryCheck.verified ? "verified" : "rejected"
-      );
-
-      if (!categoryCheck.ok || !categoryCheck.verified) {
+      if (!categoryCheck || !categoryCheck.ok || !categoryCheck.verified) {
         setDuplicateStatus("error");
         setDuplicateError(
-          categoryCheck.reason ||
+          categoryCheck?.reason ||
           "AI could not verify that this image matches the selected issue category."
         );
         return;
@@ -1643,11 +1723,11 @@ function App() {
             description={description}
             setDescription={setDescription}
             photo={photo}
-            setPhoto={setPhoto}
+            setPhoto={handlePhotoChange}
             setPhotoSource={setPhotoSource}
             setGalleryLocationConfirmed={setGalleryLocationConfirmed}
             category={category}
-            setCategory={setCategory}
+            setCategory={handleCategoryChange}
             userLocation={userLocation}
             reportLocation={activeReportLocation}
             locationStatus={locationStatus}
@@ -1683,9 +1763,19 @@ function App() {
             category={category}
             severity={severity}
             setSeverity={setSeverity}
+            userLocation={userLocation}
             reportLocation={activeReportLocation}
             locationDetails={activeReportLocationDetails}
             locationSource={locationSource}
+            onAdjustLocation={({ lat, lng, details }) => {
+              setReportLocation({ lat, lng, accuracy: null });
+              setReportLocationDetails(details || null);
+              setLocationSource("manual_adjusted");
+              notify("Report location updated on map.");
+            }}
+            imageCategoryCheck={imageCategoryCheck}
+            imageCheckStatus={imageCheckStatus}
+            onRetryImageCheck={() => runImmediatePhotoAnalysis()}
             go={go}
             onCheckDuplicates={checkNearbyReports}
             duplicateLoading={duplicateStatus === "loading"}
@@ -5431,7 +5521,33 @@ function CaptureReport({
   );
 }
 
-function ReviewReport({ issue, description, photo, category, severity, setSeverity, go, onCheckDuplicates, duplicateLoading }) {
+function ReviewReport({
+  issue,
+  description,
+  photo,
+  category,
+  severity,
+  setSeverity,
+  userLocation,
+  reportLocation,
+  locationDetails,
+  locationSource,
+  onAdjustLocation,
+  imageCategoryCheck,
+  imageCheckStatus,
+  onRetryImageCheck,
+  go,
+  onCheckDuplicates,
+  duplicateLoading
+}) {
+  const [locationPickerOpen, setLocationPickerOpen] = useState(false);
+  const hasLocation = Number.isFinite(reportLocation?.lat) && Number.isFinite(reportLocation?.lng);
+  const placeSummary = [
+    locationDetails?.locality,
+    locationDetails?.city,
+    locationDetails?.state,
+  ].filter((v, i, a) => v && a.indexOf(v) === i).join(", ");
+
   return <div className="page"><StatusBarTitle title="Review your report" back={() => go("Capture report")} /><Label>02 / 03 &nbsp; REPORT REVIEW</Label><div className="camera-thumb">
     {photo?.previewUrl ? (
       <img
@@ -5454,13 +5570,113 @@ function ReviewReport({ issue, description, photo, category, severity, setSeveri
     <Card>
       <div className="split">
         <b>AI image analysis</b>
-        <span className="muted">Runs before submission</span>
+        <span
+          className={`gt-pill ${
+            imageCheckStatus === "verified"
+              ? "green"
+              : imageCheckStatus === "rejected"
+                ? "danger"
+                : imageCheckStatus === "loading" || imageCheckStatus === "error"
+                  ? "amber"
+                  : "muted"
+          }`}
+        >
+          {imageCheckStatus === "loading"
+            ? "Checking now..."
+            : imageCheckStatus === "verified"
+              ? `Verified${Number.isFinite(imageCategoryCheck?.confidence) ? ` · ${imageCategoryCheck.confidence}%` : ""}`
+              : imageCheckStatus === "rejected"
+                ? "Mismatch"
+                : imageCheckStatus === "error"
+                  ? "Check failed"
+                  : photo?.file
+                    ? "Starting..."
+                    : "Waiting for photo"}
+        </span>
       </div>
-      <p>AI will check that the photo shows a civic issue matching the selected category.</p>
-      <small className="muted">
-        This advisory check runs when you check for nearby duplicates. AI does not prove the report is genuine.
-      </small>
-    </Card><Card><b>Issue title</b><p>{issue}</p><b>Category</b><p>{category}</p><b>Severity</b><div className="chip-wrap">{["Low", "Medium", "High"].map(x => <button className={`chip ${severity === x ? "on" : ""}`} onClick={() => setSeverity(x)} key={x}>{x}</button>)}</div>{description && <><b>Issue description</b><p>{description}</p></>}</Card><Button onClick={onCheckDuplicates} disabled={duplicateLoading}>{duplicateLoading ? "Checking nearby reports..." : "Check nearby duplicates"}</Button><Button secondary onClick={() => go("Capture report")}>Retake photo</Button></div>;
+
+      {imageCheckStatus === "loading" && (
+        <>
+          <p>AI is checking your photo against the selected category ({category}).</p>
+          <small className="muted">
+            Running visual verification automatically before submission. AI does not prove the report is genuine.
+          </small>
+        </>
+      )}
+
+      {imageCheckStatus === "verified" && imageCategoryCheck && (
+        <>
+          <p className="green" style={{ fontWeight: 600 }}>
+            Photo matches the selected category ({category}).
+          </p>
+          {imageCategoryCheck.reason && <p>{imageCategoryCheck.reason}</p>}
+          <small className="muted">
+            Advisory check complete. AI does not prove the report is genuine.
+          </small>
+        </>
+      )}
+
+      {(imageCheckStatus === "rejected" || imageCheckStatus === "error") && (
+        <>
+          <p style={{ color: "#dc2626", fontWeight: 600 }}>
+            {imageCategoryCheck?.reason || "AI could not verify that this photo matches the selected category."}
+          </p>
+          <small className="muted">
+            Retake the photo, update the category/description, or re-run the check.
+          </small>
+          {photo?.file && onRetryImageCheck && (
+            <Button secondary onClick={onRetryImageCheck}>
+              <RefreshCw size={14} /> Re-run AI check
+            </Button>
+          )}
+        </>
+      )}
+
+      {imageCheckStatus === "idle" && (
+        <>
+          <p>
+            {photo?.file
+              ? "Starting AI photo analysis now..."
+              : "Attach a photo to run AI image analysis immediately."}
+          </p>
+          <small className="muted">
+            AI checks your photo automatically as soon as it is selected. AI does not prove the report is genuine.
+          </small>
+        </>
+      )}
+    </Card><Card>
+      <b>Issue title</b><p>{issue}</p>
+      <b>Category</b><p>{category}</p>
+      <b>Severity</b><div className="chip-wrap">{["Low", "Medium", "High"].map(x => <button className={`chip ${severity === x ? "on" : ""}`} onClick={() => setSeverity(x)} key={x}>{x}</button>)}</div>
+      {description && <><b>Issue description</b><p>{description}</p></>}
+      <div className="split" style={{ marginTop: "8px" }}>
+        <div>
+          <b>Location</b>
+          <p style={{ margin: "2px 0" }}>
+            {placeSummary || (hasLocation ? `${reportLocation.lat.toFixed(5)}, ${reportLocation.lng.toFixed(5)}` : "Not detected")}
+            {locationSource !== "manual_adjusted" && Number.isFinite(reportLocation?.accuracy) ? ` · ±${Math.round(reportLocation.accuracy)}m` : ""}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="selected-category-change-btn"
+          onClick={() => setLocationPickerOpen(true)}
+        >
+          Adjust pin
+        </button>
+      </div>
+    </Card><Button onClick={onCheckDuplicates} disabled={duplicateLoading || imageCheckStatus === "loading"}>{imageCheckStatus === "loading" ? "AI checking photo..." : duplicateLoading ? "Checking nearby reports..." : "Check nearby duplicates"}</Button><Button secondary onClick={() => go("Capture report")}>Retake photo</Button>
+    <LocationPicker
+      isOpen={locationPickerOpen}
+      onClose={() => setLocationPickerOpen(false)}
+      initialLocation={reportLocation}
+      gpsLocation={userLocation}
+      onSave={({ lat, lng, details }) => {
+        onAdjustLocation?.({ lat, lng, details });
+        setLocationPickerOpen(false);
+      }}
+    />
+  </div>;
 }
 function Duplicate({
   go,
