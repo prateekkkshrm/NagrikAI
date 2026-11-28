@@ -3,14 +3,16 @@ import {
   ChevronLeft,
   ChevronRight,
   Heart,
-  Share2,
+  MessageCircle,
+  Send,
   Bookmark,
   ExternalLink,
-  Sparkles,
   Radio,
-  FileText
+  Trash2
 } from "lucide-react";
 import "./headlinesCarousel.css";
+
+const COMMENTS_STORAGE_KEY = "nagrikai-news-comments-v1";
 
 // High-priority civic fallback news tailored for Greater Noida & NCR
 const FALLBACK_CIVIC_HEADLINES = [
@@ -87,26 +89,50 @@ function decodeHtmlEntities(str) {
     .replace(/&nbsp;/g, " ");
 }
 
+function getBaseLikeCount(id = "") {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = (hash * 31 + id.charCodeAt(i)) % 97;
+  }
+  return 18 + (hash % 45);
+}
+
 export default function HeadlinesCarousel({
   language = "English",
   locationDetails = null,
+  userName = "",
   notify = () => {}
 }) {
   const [articles, setArticles] = useState(FALLBACK_CIVIC_HEADLINES);
-  const [loading, setLoading] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [likedMap, setLikedMap] = useState({});
   const [savedMap, setSavedMap] = useState({});
   const [imgErrorMap, setImgErrorMap] = useState({});
+  const [openCommentsMap, setOpenCommentsMap] = useState({});
+  const [commentDrafts, setCommentDrafts] = useState({});
+  const [commentsMap, setCommentsMap] = useState(() => {
+    try {
+      const saved = localStorage.getItem(COMMENTS_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
 
   const trackRef = useRef(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(COMMENTS_STORAGE_KEY, JSON.stringify(commentsMap));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [commentsMap]);
 
   useEffect(() => {
     let active = true;
 
     async function loadFeed() {
-      setLoading(true);
-
       const feeds = [
         "https://api.rss2json.com/v1/api.json?rss_url=https://timesofindia.indiatimes.com/rssfeeds/-2128838597.cms",
         "https://api.rss2json.com/v1/api.json?rss_url=https://feeds.feedburner.com/ndtvnews-india-news",
@@ -153,7 +179,6 @@ export default function HeadlinesCarousel({
 
             if (active && mapped.length > 0) {
               setArticles(mapped);
-              setLoading(false);
               return;
             }
           }
@@ -162,16 +187,12 @@ export default function HeadlinesCarousel({
         }
       }
 
-      // If all feeds fail or rate limited, fallback gracefully
       if (active) {
         setArticles(FALLBACK_CIVIC_HEADLINES);
-        setLoading(false);
       }
     }
 
     loadFeed();
-
-    // Auto-refresh every 10 minutes
     const interval = setInterval(loadFeed, 10 * 60 * 1000);
     return () => {
       active = false;
@@ -203,7 +224,7 @@ export default function HeadlinesCarousel({
   const toggleLike = (id) => {
     setLikedMap(prev => {
       const next = !prev[id];
-      if (next && notify) notify("Headline saved to favorites");
+      if (next && notify) notify("Liked post");
       return { ...prev, [id]: next };
     });
   };
@@ -214,6 +235,38 @@ export default function HeadlinesCarousel({
       if (next && notify) notify("Story bookmarked");
       return { ...prev, [id]: next };
     });
+  };
+
+  const toggleComments = (id) => {
+    setOpenCommentsMap(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const handleAddComment = (articleId) => {
+    const raw = (commentDrafts[articleId] || "").trim();
+    if (!raw) return;
+
+    const cleanAuthor = (userName || "").trim() || (language === "Hindi" ? "नागरिक" : "Citizen");
+    const newComment = {
+      id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      author: cleanAuthor,
+      text: raw,
+      createdAt: new Date().toISOString()
+    };
+
+    setCommentsMap(prev => ({
+      ...prev,
+      [articleId]: [...(prev[articleId] || []), newComment]
+    }));
+    setCommentDrafts(prev => ({ ...prev, [articleId]: "" }));
+    setOpenCommentsMap(prev => ({ ...prev, [articleId]: true }));
+    if (notify) notify("Comment posted");
+  };
+
+  const handleDeleteComment = (articleId, commentId) => {
+    setCommentsMap(prev => ({
+      ...prev,
+      [articleId]: (prev[articleId] || []).filter(c => c.id !== commentId)
+    }));
   };
 
   const handleShare = async (article) => {
@@ -239,8 +292,10 @@ export default function HeadlinesCarousel({
   const formatTimeAgo = (dateStr) => {
     try {
       const diffMs = Date.now() - new Date(dateStr).getTime();
-      const diffHrs = Math.floor(diffMs / (1000 * 60 * 60));
-      if (diffHrs <= 0) return language === "Hindi" ? "अभी-अभी" : "Just now";
+      const diffMins = Math.floor(diffMs / 60000);
+      if (diffMins < 1) return language === "Hindi" ? "अभी" : "Just now";
+      if (diffMins < 60) return `${diffMins}m`;
+      const diffHrs = Math.floor(diffMins / 60);
       if (diffHrs < 24) return `${diffHrs}h ago`;
       const diffDays = Math.floor(diffHrs / 24);
       return `${diffDays}d ago`;
@@ -249,14 +304,15 @@ export default function HeadlinesCarousel({
     }
   };
 
+  const cityLabel = locationDetails?.city || locationDetails?.locality || "Greater Noida";
+
   return (
     <div className="ig-carousel-card">
-      {/* Top Header */}
       <div className="ig-carousel-header">
         <div className="ig-carousel-title-row">
           <span className="ig-live-pulse" />
           <span className="ig-carousel-title">
-            {language === "Hindi" ? "ताज़ा सुर्खियाँ" : "LATEST HEADLINES"}
+            {language === "Hindi" ? "ताज़ा सुर्खियाँ" : "CIVIC FEED · NEWS"}
           </span>
         </div>
 
@@ -265,25 +321,24 @@ export default function HeadlinesCarousel({
         </div>
       </div>
 
-      {/* Slide Carousel Track */}
       <div className="ig-carousel-wrapper">
-        {/* Floating Left Arrow */}
         {activeIndex > 0 && (
           <button
+            type="button"
             className="ig-nav-btn prev"
             onClick={() => scrollToSlide(activeIndex - 1)}
-            aria-label="Previous slide"
+            aria-label="Previous news post"
           >
             <ChevronLeft size={18} />
           </button>
         )}
 
-        {/* Floating Right Arrow */}
         {activeIndex < articles.length - 1 && (
           <button
+            type="button"
             className="ig-nav-btn next"
             onClick={() => scrollToSlide(activeIndex + 1)}
-            aria-label="Next slide"
+            aria-label="Next news post"
           >
             <ChevronRight size={18} />
           </button>
@@ -295,10 +350,15 @@ export default function HeadlinesCarousel({
           onScroll={handleScroll}
         >
           {articles.map((article, idx) => {
-            const isLiked = Boolean(likedMap[article.id]);
-            const isSaved = Boolean(savedMap[article.id]);
-            const hasImgError = Boolean(imgErrorMap[article.id]);
+            const postId = article.id || `slide-${idx}`;
+            const isLiked = Boolean(likedMap[postId]);
+            const isSaved = Boolean(savedMap[postId]);
+            const hasImgError = Boolean(imgErrorMap[postId]);
+            const postComments = commentsMap[postId] || [];
+            const commentsOpen = Boolean(openCommentsMap[postId]);
+            const draftText = commentDrafts[postId] || "";
             const authorInitial = (article.source || "N")[0].toUpperCase();
+            const likeCount = getBaseLikeCount(postId) + (isLiked ? 1 : 0);
             const categoryLabel = language === "Hindi" && article.categoryHi
               ? article.categoryHi
               : article.category;
@@ -307,22 +367,29 @@ export default function HeadlinesCarousel({
               : article.title;
 
             return (
-              <div key={article.id || idx} className="ig-post-slide">
-                {/* IG Author / Source Header */}
+              <article key={postId} className="ig-post-slide">
+                {/* Instagram Post Header */}
                 <div className="ig-post-top">
                   <div className="ig-post-author">
-                    <div className="ig-author-avatar">{authorInitial}</div>
+                    <div className="ig-story-ring">
+                      <div className="ig-author-avatar">{authorInitial}</div>
+                    </div>
                     <div className="ig-author-info">
                       <span className="ig-author-name">{article.source}</span>
-                      <span className="ig-post-time">{formatTimeAgo(article.pubDate)}</span>
+                      <span className="ig-post-time">{cityLabel} · {formatTimeAgo(article.pubDate)}</span>
                     </div>
                   </div>
 
                   <span className="ig-category-tag">{categoryLabel}</span>
                 </div>
 
-                {/* Media Image Area */}
-                <div className="ig-post-media">
+                {/* 16:9 Media (double-click to like) */}
+                <div
+                  className="ig-post-media"
+                  onDoubleClick={() => {
+                    if (!isLiked) toggleLike(postId);
+                  }}
+                >
                   {article.image && !hasImgError ? (
                     <>
                       <img
@@ -330,7 +397,7 @@ export default function HeadlinesCarousel({
                         alt={article.title}
                         className="ig-post-image"
                         loading="lazy"
-                        onError={() => setImgErrorMap(prev => ({ ...prev, [article.id]: true }))}
+                        onError={() => setImgErrorMap(prev => ({ ...prev, [postId]: true }))}
                       />
                       <div className="ig-image-gradient" />
                     </>
@@ -344,86 +411,183 @@ export default function HeadlinesCarousel({
                   )}
                 </div>
 
-                {/* Instagram Action Row */}
+                {/* Instagram Action Row: Like, Comment, Share on left · Save on right */}
                 <div className="ig-post-actions">
                   <div className="ig-actions-left">
                     <button
+                      type="button"
                       className={`ig-action-btn ${isLiked ? "liked" : ""}`}
-                      onClick={() => toggleLike(article.id)}
-                      title="Favorite headline"
+                      onClick={() => toggleLike(postId)}
+                      title="Like post"
                       aria-label="Like"
                     >
                       <Heart
-                        size={18}
+                        size={19}
                         fill={isLiked ? "#ef4444" : "none"}
                         color={isLiked ? "#ef4444" : "currentColor"}
                       />
                     </button>
 
                     <button
+                      type="button"
+                      className={`ig-action-btn ${commentsOpen ? "comment-active" : ""}`}
+                      onClick={() => toggleComments(postId)}
+                      title="Comments"
+                      aria-label="Comment on post"
+                    >
+                      <MessageCircle size={19} />
+                    </button>
+
+                    <button
+                      type="button"
                       className="ig-action-btn"
                       onClick={() => handleShare(article)}
                       title="Share story"
                       aria-label="Share"
                     >
-                      <Share2 size={18} />
-                    </button>
-
-                    <button
-                      className={`ig-action-btn ${isSaved ? "saved" : ""}`}
-                      onClick={() => toggleSave(article.id)}
-                      title="Bookmark story"
-                      aria-label="Bookmark"
-                    >
-                      <Bookmark
-                        size={18}
-                        fill={isSaved ? "#28d7a0" : "none"}
-                        color={isSaved ? "#28d7a0" : "currentColor"}
-                      />
+                      <Send size={18} />
                     </button>
                   </div>
 
-                  <a
-                    href={article.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ig-action-btn"
-                    title="Open original story"
-                    aria-label="Open original story"
+                  <button
+                    type="button"
+                    className={`ig-action-btn ${isSaved ? "saved" : ""}`}
+                    onClick={() => toggleSave(postId)}
+                    title="Bookmark story"
+                    aria-label="Bookmark"
                   >
-                    <ExternalLink size={16} />
-                  </a>
+                    <Bookmark
+                      size={19}
+                      fill={isSaved ? "#0f9f76" : "none"}
+                      color={isSaved ? "#0f9f76" : "currentColor"}
+                    />
+                  </button>
                 </div>
 
-                {/* Post Body & Headline */}
+                {/* Likes & Caption */}
                 <div className="ig-post-body">
-                  <h3 className="ig-post-headline">{titleText}</h3>
+                  <div className="ig-likes-line">
+                    {likeCount} {likeCount === 1 ? "like" : "likes"}
+                    {postComments.length > 0 && ` · ${postComments.length} ${postComments.length === 1 ? "comment" : "comments"}`}
+                  </div>
+
+                  <p className="ig-caption-line">
+                    <strong className="ig-caption-author">{article.source}</strong>{" "}
+                    {titleText}
+                  </p>
 
                   {article.description && (
                     <p className="ig-post-snippet">{article.description}</p>
                   )}
 
-                  <a
-                    href={article.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ig-read-link"
-                  >
-                    {language === "Hindi" ? "पूरी खबर पढ़ें" : "Read full article"}
-                    <ExternalLink size={12} />
-                  </a>
+                  <div className="ig-post-links-row">
+                    <button
+                      type="button"
+                      className="ig-comments-toggle-link"
+                      onClick={() => toggleComments(postId)}
+                    >
+                      {commentsOpen
+                        ? (language === "Hindi" ? "टिप्पणियाँ छुपाएँ" : "Hide comments")
+                        : postComments.length > 0
+                          ? `View all ${postComments.length} ${postComments.length === 1 ? "comment" : "comments"}`
+                          : (language === "Hindi" ? "टिप्पणी जोड़ें" : "Add a comment...")}
+                    </button>
+
+                    <a
+                      href={article.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ig-read-link"
+                    >
+                      {language === "Hindi" ? "पूरी खबर पढ़ें" : "Read article"}
+                      <ExternalLink size={11} />
+                    </a>
+                  </div>
+
+                  {/* Latest comment preview when collapsed */}
+                  {!commentsOpen && postComments.length > 0 && (
+                    <div
+                      className="ig-comment-preview"
+                      onClick={() => toggleComments(postId)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") toggleComments(postId);
+                      }}
+                    >
+                      <b>{postComments[postComments.length - 1].author}</b>{" "}
+                      <span>{postComments[postComments.length - 1].text}</span>
+                    </div>
+                  )}
+
+                  {/* Expanded Comments Thread & Composer */}
+                  {commentsOpen && (
+                    <div className="ig-comments-drawer">
+                      {postComments.length === 0 ? (
+                        <p className="ig-no-comments">
+                          {language === "Hindi"
+                            ? "अभी तक कोई टिप्पणी नहीं है। अपनी राय साझा करें!"
+                            : "No comments yet. Be the first citizen to comment!"}
+                        </p>
+                      ) : (
+                        <div className="ig-comments-list">
+                          {postComments.map(comment => (
+                            <div key={comment.id} className="ig-comment-row">
+                              <div className="ig-comment-content">
+                                <span className="ig-comment-author">{comment.author}</span>
+                                <span className="ig-comment-text">{comment.text}</span>
+                                <small className="ig-comment-time">{formatTimeAgo(comment.createdAt)}</small>
+                              </div>
+                              <button
+                                type="button"
+                                className="ig-comment-delete"
+                                onClick={() => handleDeleteComment(postId, comment.id)}
+                                title="Delete comment"
+                                aria-label="Delete comment"
+                              >
+                                <Trash2 size={12} />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <form
+                        className="ig-comment-form"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          handleAddComment(postId);
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={draftText}
+                          onChange={(e) => setCommentDrafts(prev => ({ ...prev, [postId]: e.target.value }))}
+                          placeholder={language === "Hindi" ? "टिप्पणी लिखें..." : "Add a comment..."}
+                          maxLength={220}
+                          aria-label="Add a comment"
+                        />
+                        <button
+                          type="submit"
+                          disabled={!draftText.trim()}
+                        >
+                          {language === "Hindi" ? "पोस्ट" : "Post"}
+                        </button>
+                      </form>
+                    </div>
+                  )}
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
       </div>
 
-      {/* Instagram Pagination Dots */}
       {articles.length > 1 && (
         <div className="ig-dots-row">
           {articles.map((_, i) => (
             <button
+              type="button"
               key={i}
               className={`ig-dot ${i === activeIndex ? "active" : ""}`}
               onClick={() => scrollToSlide(i)}

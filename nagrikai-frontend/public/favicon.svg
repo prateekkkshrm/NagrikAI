@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="12" y1="8" x2="88" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#11202B" />
+      <stop offset="100%" stop-color="#070D12" />
+    </linearGradient>
+    <radialGradient id="glow" cx="68%" cy="30%" r="55%">
+      <stop offset="0%" stop-color="#2BD9A2" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#2BD9A2" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="nGrad" x1="24" y1="74" x2="72" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#18B988" />
+      <stop offset="55%" stop-color="#2BD9A2" />
+      <stop offset="100%" stop-color="#5CF3C4" />
+    </linearGradient>
+    <linearGradient id="nodeGrad" x1="62" y1="22" x2="76" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D8FFF2" />
+      <stop offset="100%" stop-color="#2BD9A2" />
+    </linearGradient>
+  </defs>
+
+  <rect x="3" y="3" width="94" height="94" rx="24" fill="url(#bgGrad)" />
+  <rect x="3" y="3" width="94" height="94" rx="24" fill="url(#glow)" />
+  <rect x="3.75" y="3.75" width="92.5" height="92.5" rx="23.25" stroke="#2BD9A2" stroke-opacity="0.34" stroke-width="1.5" />
+
+  <path
+    d="M27 73V29L69 73V47"
+    stroke="url(#nGrad)"
+    stroke-width="10.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="69" cy="29" r="6.2" fill="url(#nodeGrad)" />
+  <path
+    d="M71.2 16.7A12.5 12.5 0 0 1 81.3 26.8"
+    stroke="#5CF3C4"
+    stroke-width="3.4"
+    stroke-linecap="round"
+    stroke-opacity="0.9"
+  />
+</svg>

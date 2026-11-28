@@ -1,5 +1,6 @@
 import { AskAI, Voice } from "./AskAIScreen";
 import { AskAIConversations } from "./AskAIConversations";
+import { BrandMark } from "./components/BrandMark";
 import WeatherSky from "./WeatherSky";
 import HeadlinesCarousel from "./HeadlinesCarousel";
 import LocationPicker from "./LocationPicker";
@@ -46,19 +47,46 @@ import {
 
 import "leaflet/dist/leaflet.css";
 import {
-  Activity, AlertTriangle, ArrowDown, ArrowLeft, ArrowRight, Bell, Check,
+  Activity, AlertCircle, AlertTriangle, ArrowDown, ArrowLeft, ArrowRight, Bell, Building2, Bus, Car, Check,
   CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
   CloudSun, CloudMoon, CloudFog, Cloud, CloudRain, CloudLightning, CloudSnow, CloudDrizzle,
-  Compass, Copy, Droplets, Eye, FileText, Filter, Gauge, Globe2, Headphones, Home,
-  Info, Calendar, Languages, Layers, LocateFixed, LockKeyhole, Mail, Map, MapPin, Menu,
+  Compass, Copy, Droplets, Eye, FileText, Filter, Footprints, Gauge, Globe2, Headphones, Home,
+  Info, Calendar, Languages, Layers, Lightbulb, LocateFixed, LockKeyhole, Mail, Map, MapPin, Menu,
   Mic, MicOff, Moon, Navigation, Phone, Plus, RefreshCw, Search, Send, Settings, Shield,
-  ShieldCheck, SlidersHorizontal, Sparkles, Sun, Sunrise, Sunset, TrendingUp, User, Users,
+  ShieldCheck, SlidersHorizontal, Sparkles, Sun, Sunrise, Sunset, TrafficCone, TrainFront, TrendingUp, User, Users,
   Volume2, VolumeX, WifiOff, Wind, X, Camera, Image as ImageIcon,
   MessageCircle, BarChart3, Trash2, Minus
 } from "lucide-react";
 
-const GREEN = "#28d7a0";
+const GREEN = "#0f9f76";
 const MAX_REPORT_GPS_ACCURACY_METERS = 30;
+const REPORT_CATEGORY_GROUPS = [
+  {
+    id: "roads",
+    title: "Roads & Transportation",
+    GroupIcon: Car,
+    items: [
+      { id: "pothole", label: "Pothole", backendCategory: "Roads", Icon: AlertCircle, iconColor: "#DC2626", circleBg: "#FEE2E2", dotColor: "#DC4C4C" },
+      { id: "footpath", label: "Damaged Footpath", backendCategory: "Roads", Icon: Footprints, iconColor: "#475569", circleBg: "#F1F5F9", dotColor: "#475569" },
+      { id: "signal", label: "Traffic Signal Issue", backendCategory: "Roads", Icon: TrafficCone, iconColor: "#D97706", circleBg: "#FEF3C7", dotColor: "#D97706" },
+      { id: "bus-stop", label: "Bus Stop Issue", backendCategory: "Roads", Icon: Bus, iconColor: "#2563EB", circleBg: "#DBEAFE", dotColor: "#2563EB" },
+      { id: "railway", label: "Railway Issue", backendCategory: "Roads", Icon: TrainFront, iconColor: "#4F46E5", circleBg: "#E0E7FF", dotColor: "#4F46E5" },
+      { id: "metro", label: "Metro Issue", backendCategory: "Roads", Icon: TrainFront, iconColor: "#7C3AED", circleBg: "#F3E8FF", dotColor: "#7C3AED" },
+      { id: "violation", label: "Traffic Violation", backendCategory: "Other", Icon: TrafficCone, iconColor: "#EA580C", circleBg: "#FFEDD5", dotColor: "#EA580C", tag: "Report Violation" },
+    ],
+  },
+  {
+    id: "civic",
+    title: "Civic Services",
+    GroupIcon: Building2,
+    items: [
+      { id: "waste", label: "Garbage & Waste", backendCategory: "Waste", Icon: Trash2, iconColor: "#16A34A", circleBg: "#DCFCE7", dotColor: "#16A34A" },
+      { id: "water", label: "Water & Drainage", backendCategory: "Water", Icon: Droplets, iconColor: "#0284C7", circleBg: "#E0F2FE", dotColor: "#0284C7" },
+      { id: "lighting", label: "Streetlight Outage", backendCategory: "Street lighting", Icon: Lightbulb, iconColor: "#CA8A04", circleBg: "#FEF9C3", dotColor: "#CA8A04" },
+      { id: "other", label: "Other Civic Issue", backendCategory: "Other", Icon: Sparkles, iconColor: "#475569", circleBg: "#F1F5F9", dotColor: "#475569" },
+    ],
+  },
+];
 const screens = [
   "Splash", "Welcome", "Language", "Login", "Email verification", "Home", "Explore map", "Map filters",
   "Capture report", "Review report", "Possible duplicate", "Report submitted", "Issue details",
@@ -609,12 +637,20 @@ function App() {
           : "success"
       );
       if (isSupabaseConfigured) {
-        supabase.rpc("update_citizen_location", {
-          p_lat: location.lat,
-          p_lng: location.lng,
-        }).catch((error) => {
-          console.warn("Could not store last-known citizen location:", error?.message || error);
-        });
+        Promise.resolve(
+          supabase.rpc("update_citizen_location", {
+            p_lat: location.lat,
+            p_lng: location.lng,
+          })
+        )
+          .then(({ error }) => {
+            if (error) {
+              console.warn("Could not store last-known citizen location:", error.message || error);
+            }
+          })
+          .catch((error) => {
+            console.warn("Could not store last-known citizen location:", error?.message || error);
+          });
       }
 
       fetch(
@@ -1748,7 +1784,7 @@ function App() {
       </main>
       {!["Splash", "Welcome", "Language", "Login", "OTP verification", "Email verification"].includes(screen) &&
         <BottomNav selected={selectedTab} nav={nav} />}
-      {!["Splash", "Welcome", "Language", "Login", "OTP verification", "Email verification"].includes(screen) && (
+      {!["Splash", "Welcome", "Language", "Login", "OTP verification", "Email verification", "Capture report", "Review report"].includes(screen) && (
         <button
           type="button"
           className="ask-ai-fab"
@@ -1789,7 +1825,7 @@ function App() {
       {toast && <div className="toast"><CheckCircle2 size={15} />{toast}</div>}
     </div>
     <aside className="screen-index">
-      <div className="index-head"><div className="brand-mark small">N</div><div><b>NagrikAI</b><small>Prototype navigation</small></div></div>
+      <div className="index-head"><BrandMark small /><div><b>NagrikAI</b><small>Prototype navigation</small></div></div>
       <p className="index-caption">ALL 30 SCREENS</p>
       <div className="index-grid">{screens.map((s, i) => <button key={s} className={screen === s || (s === "Ask NagrikAI" && askAiOpen) ? "active" : ""} onClick={() => go(s)}><span>{String(i + 1).padStart(2, "0")}</span>{s}</button>)}</div>
       <p className="index-note">Use this panel to preview every designed screen. The bottom navigation and in-screen actions are also connected.</p>
@@ -1798,7 +1834,7 @@ function App() {
 }
 
 function StatusBarTitle({ title, back, right }) {
-  return <div className="topbar">{back ? <button className="icon-btn" onClick={back}><ChevronLeft size={19} /></button> : <span />}<b>{title}</b>{right || <span />}</div>;
+  return <div className="topbar">{back ? <button className="icon-btn" onClick={back} aria-label="Back"><ArrowLeft size={19} /></button> : <span style={{ width: 34 }} />}<b>{title}</b>{right || <span style={{ width: 34 }} />}</div>;
 }
 function Button({ children, onClick, secondary = false, disabled = false }) {
   return <button className={`btn ${secondary ? "secondary" : ""}`} onClick={onClick} disabled={disabled}>{children}</button>;
@@ -1825,7 +1861,7 @@ function BottomNav({ selected, nav }) {
   return <nav className="bottom-nav">{navItems.map(({ id, label, icon: Icon }) => <button key={id} className={`${selected === id ? "selected" : ""} ${id === "Capture report" ? "report-nav" : ""}`} onClick={() => nav(id)}><Icon size={17} /><small>{label}</small></button>)}</nav>;
 }
 function Splash({ go }) {
-  return <div className="center-page splash"><div className="brand-mark">N</div><h1>NagrikAI</h1><p>Your City. Your Voice.<br />Your Intelligence.</p><div className="micro-line">GREATER NOIDA&nbsp; / &nbsp;CIVIC INTELLIGENCE</div><div className="bottom-action"><Button onClick={() => go("Welcome")}>Get started</Button></div></div>;
+  return <div className="center-page splash"><BrandMark /><h1>NagrikAI</h1><p>Your City. Your Voice.<br />Your Intelligence.</p><div className="micro-line">GREATER NOIDA&nbsp; / &nbsp;CIVIC INTELLIGENCE</div><div className="bottom-action"><Button onClick={() => go("Welcome")}>Get started</Button></div></div>;
 }
 function Welcome({
   go,
@@ -1872,7 +1908,7 @@ function Welcome({
       <div className="city-hero">
         <div className="tiny-coord">{coordinates}</div>
 
-        <div className="brand-mark">N</div>
+        <BrandMark />
 
         <b>{placeName.toUpperCase()}</b>
 
@@ -2518,7 +2554,7 @@ function HomeScreen({
           </p>
         )}
 
-        <p className="muted" style={aqiVal !== null ? { color: aqiInfo.color } : undefined}>
+        <p className="muted aqi-line" style={aqiVal !== null ? { color: aqiInfo.color } : undefined}>
           {aqiVal !== null
             ? `AIR QUALITY • ${aqiVal} (${aqiInfo.label}) · Model estimate`
             : "AIR QUALITY • Calculating local CPCB estimate..."}
@@ -2577,12 +2613,26 @@ function HomeScreen({
         </>
       )}
 
-      <Card className="insight">
+      <Card className="insight unified-gt-card">
         <div className="split">
           <b>GROUNDTRUTH VERIFICATION HUB</b>
-          <span className="gt-pill green">
-            {needsVerificationCount} need review
-          </span>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <span className="gt-pill green">
+              {needsVerificationCount} need review
+            </span>
+            {onRefreshReports && (
+              <button
+                type="button"
+                className="icon-btn"
+                style={{ width: 28, height: 28 }}
+                onClick={onRefreshReports}
+                title="Refresh live reports"
+                aria-label="Refresh live reports"
+              >
+                <RefreshCw size={13} className={liveReportsStatus === "loading" ? "spin" : ""} />
+              </button>
+            )}
+          </div>
         </div>
         <p>
           Help verify nearby civic reports on the ground. AI analysis stays advisory; community votes corroborate reality.
@@ -2595,13 +2645,66 @@ function HomeScreen({
             My Reports ({reportCount})
           </Button>
         </div>
+
+        <div className="unified-reports-divider">
+          <div className="split" style={{ marginBottom: "8px" }}>
+            <span className="unified-reports-label">NEAR YOU · LIVE CIVIC REPORTS</span>
+            <span className="muted" style={{ fontSize: "10px", fontWeight: 600 }}>
+              {liveReports.length > 0 ? `${liveReports.length} nearby` : "0 nearby"}
+            </span>
+          </div>
+
+          {liveReports.length === 0 ? (
+            <div className="unified-report-item">
+              <b>{liveReportsStatus === "loading" ? "Loading nearby civic reports..." : "No live reports near you yet"}</b>
+              <small className="muted" style={{ display: "block", marginTop: "3px" }}>
+                Submitted reports within 25 km will appear here for community verification.
+              </small>
+            </div>
+          ) : (
+            <div className="unified-reports-list">
+              {liveReports.slice(0, 3).map(rep => {
+                const cMeta = getCommunityStatusMeta(rep);
+                return (
+                  <div key={rep.id} className="unified-report-item">
+                    <div className="split">
+                      <b>#GN-{rep.report_number} · {rep.category}</b>
+                      <span className={`gt-pill ${cMeta.tone}`}>{cMeta.label}</span>
+                    </div>
+                    <p style={{ margin: "4px 0", fontSize: "12px", fontWeight: 600, color: "#141923" }}>
+                      {rep.title}
+                    </p>
+                    <small className="muted" style={{ display: "block", fontSize: "10px" }}>
+                      {rep.locality || formatCoordinates(rep.latitude, rep.longitude)}
+                      {Number.isFinite(Number(rep.distance_m)) ? ` • ${formatDistanceLabel(rep.distance_m)}` : ""}
+                      {" • "}{rep.confirm_count || 0} confirmed
+                    </small>
+                    <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
+                      <button
+                        type="button"
+                        className="btn secondary"
+                        style={{ flex: 1, margin: 0, height: "32px", fontSize: "11px" }}
+                        onClick={() => onOpenGroundTruth(rep.id)}
+                      >
+                        Verify in GroundTruth
+                      </button>
+                      <button
+                        type="button"
+                        className="btn secondary"
+                        style={{ flex: 1, margin: 0, height: "32px", fontSize: "11px" }}
+                        onClick={() => onOpenReportDetails(rep.id)}
+                      >
+                        Details
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </Card>
 
-      <HeadlinesCarousel
-        language={language}
-        locationDetails={locationDetails}
-        notify={notify}
-      />
       <Card>
         <div className="split">
           <b>CITY HEALTH INDEX</b>
@@ -2617,7 +2720,7 @@ function HomeScreen({
         <small className="muted">
           Calculated from live civic reports and community corroboration in your area.
         </small>
-        <div style={{ marginTop: "12px", paddingTop: "10px", borderTop: "1px solid rgba(255,255,255,0.08)" }}>
+        <div style={{ marginTop: "12px", paddingTop: "10px", borderTop: "1px solid #e6eaf0" }}>
           <div className="split">
             <b>AUTHO-METER · AUTHORITY TRUST</b>
             <span className="gt-pill green">
@@ -2637,63 +2740,12 @@ function HomeScreen({
         </small>
       </Card>
 
-      <div className="split">
-        <Label>NEAR YOU • LIVE CIVIC REPORTS</Label>
-        {onRefreshReports && (
-          <button
-            className="icon-btn"
-            onClick={onRefreshReports}
-            title="Refresh live reports"
-          >
-            <RefreshCw size={13} className={liveReportsStatus === "loading" ? "spin" : ""} />
-          </button>
-        )}
-      </div>
-
-      {liveReports.length === 0 ? (
-        <Card>
-          <b>{liveReportsStatus === "loading" ? "Loading nearby civic reports..." : "No live reports near you yet"}</b>
-          <small>
-            Submitted reports within 25 km will appear here for community verification.
-          </small>
-        </Card>
-      ) : (
-        liveReports.slice(0, 3).map(rep => {
-          const cMeta = getCommunityStatusMeta(rep);
-          return (
-            <Card key={rep.id} className="alert-card">
-              <div className="split">
-                <b>#GN-{rep.report_number} · {rep.category}</b>
-                <span className={`gt-pill ${cMeta.tone}`}>{cMeta.label}</span>
-              </div>
-              <p style={{ margin: "4px 0" }}>{rep.title}</p>
-              <small>
-                {rep.locality || formatCoordinates(rep.latitude, rep.longitude)}
-                {Number.isFinite(Number(rep.distance_m)) ? ` • ${formatDistanceLabel(rep.distance_m)}` : ""}
-                {" • "}{rep.confirm_count || 0} confirmed
-              </small>
-              <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
-                <button
-                  type="button"
-                  className="btn secondary"
-                  style={{ flex: 1, margin: 0, height: "34px" }}
-                  onClick={() => onOpenGroundTruth(rep.id)}
-                >
-                  Verify in GroundTruth
-                </button>
-                <button
-                  type="button"
-                  className="btn secondary"
-                  style={{ flex: 1, margin: 0, height: "34px" }}
-                  onClick={() => onOpenReportDetails(rep.id)}
-                >
-                  Details
-                </button>
-              </div>
-            </Card>
-          );
-        })
-      )}
+      <HeadlinesCarousel
+        language={language}
+        locationDetails={locationDetails}
+        userName={name}
+        notify={notify}
+      />
 
     </div>
   );
@@ -3584,7 +3636,7 @@ function ExploreMap({
         position: "fixed",
         inset: 0,
         zIndex: 9999,
-        background: "#080f18",
+        background: "#f7f8fa",
         overflow: "hidden"
       }}>
         <div style={{
@@ -3688,21 +3740,21 @@ function ExploreMap({
           zIndex: 1000,
           padding: "16px 18px",
           borderRadius: "18px",
-          background: "rgba(12, 25, 39, 0.96)",
-          border: movedPastDestination ? "1px solid #ef4444" : "1px solid #16a9e0",
-          color: "#ffffff",
-          boxShadow: "0 8px 30px #0008"
+          background: "rgba(255, 255, 255, 0.96)",
+          border: movedPastDestination ? "1.5px solid #ef4444" : "1px solid #e6eaf0",
+          color: "#141923",
+          boxShadow: "0 10px 30px rgba(15, 23, 42, 0.14)"
         }}>
           {arrivalReached ? (
             movedPastDestination ? (
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
                   <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#ef4444" }} />
-                  <small style={{ color: "#f87171", fontWeight: "700", letterSpacing: "0.5px" }}>
+                  <small style={{ color: "#dc2626", fontWeight: "700", letterSpacing: "0.5px" }}>
                     MOVED PAST DESTINATION ({movedDistanceAway}m AWAY)
                   </small>
                 </div>
-                <h2 style={{ margin: "6px 0 10px", fontSize: "17px", color: "#f8fafc" }}>
+                <h2 style={{ margin: "6px 0 10px", fontSize: "17px", color: "#141923" }}>
                   Moved away from {routeInfo?.destination || "destination"}
                 </h2>
                 <div style={{ display: "flex", gap: "8px" }}>
@@ -3712,8 +3764,8 @@ function ExploreMap({
                     style={{
                       flex: 1,
                       padding: "9px 12px",
-                      borderRadius: "10px",
-                      background: "#16a9e0",
+                      borderRadius: "999px",
+                      background: "#e36f48",
                       border: "none",
                       color: "#ffffff",
                       fontWeight: "700",
@@ -3733,10 +3785,10 @@ function ExploreMap({
                     onClick={stopJourney}
                     style={{
                       padding: "9px 14px",
-                      borderRadius: "10px",
-                      background: "#2a3948",
-                      border: "1px solid #3d4f63",
-                      color: "#e2e8f0",
+                      borderRadius: "999px",
+                      background: "#f3f5f8",
+                      border: "1px solid #e2e8f0",
+                      color: "#374151",
                       fontWeight: "600",
                       fontSize: "12px",
                       cursor: "pointer"
@@ -3748,18 +3800,18 @@ function ExploreMap({
               </div>
             ) : (
               <>
-                <small style={{ color: "#36d6a0", fontWeight: "700" }}>DESTINATION REACHED</small>
-                <h2 style={{ margin: "8px 0", fontSize: "22px" }}>
+                <small style={{ color: "#0f9f76", fontWeight: "700" }}>DESTINATION REACHED</small>
+                <h2 style={{ margin: "8px 0", fontSize: "22px", color: "#141923" }}>
                   🎉 You have arrived!
                 </h2>
-                <small style={{ color: "#aab9c7" }}>{routeInfo?.destination}</small>
+                <small style={{ color: "#6b7280" }}>{routeInfo?.destination}</small>
               </>
             )
           ) : (
             <>
-              <small style={{ color: "#36d6a0", fontWeight: "700" }}>NAVIGATING TO DESTINATION</small>
-              <h2 style={{ margin: "8px 0", fontSize: "20px" }}>{activeInstruction}</h2>
-              <small style={{ color: "#aab9c7" }}>{routeInfo?.destination}</small>
+              <small style={{ color: "#0f9f76", fontWeight: "700" }}>NAVIGATING TO DESTINATION</small>
+              <h2 style={{ margin: "8px 0", fontSize: "20px", color: "#141923" }}>{activeInstruction}</h2>
+              <small style={{ color: "#6b7280" }}>{routeInfo?.destination}</small>
             </>
           )}
         </div>
@@ -3790,14 +3842,14 @@ function ExploreMap({
               width: "38px",
               height: "38px",
               borderRadius: "10px",
-              border: "1px solid rgba(43, 217, 162, 0.4)",
-              background: "rgba(16, 29, 42, 0.94)",
-              color: "#28d7a0",
+              border: "1px solid #dfe4ec",
+              background: "rgba(255, 255, 255, 0.95)",
+              color: "#e36f48",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               cursor: "pointer",
-              boxShadow: "0 6px 16px rgba(0,0,0,0.5)",
+              boxShadow: "0 4px 14px rgba(15, 23, 42, 0.14)",
               backdropFilter: "blur(8px)"
             }}
           >
@@ -3815,10 +3867,10 @@ function ExploreMap({
                 padding: "20px",
                   paddingBottom: "max(22px, env(safe-area-inset-bottom))",
                     borderRadius: "22px 22px 0 0",
-                      background: "#101d2a",
-                        borderTop: "1px solid #263f52",
-                          color: "#ffffff",
-                            boxShadow: "0 -8px 30px #0008"
+                      background: "#ffffff",
+                        borderTop: "1px solid #e6eaf0",
+                          color: "#141923",
+                            boxShadow: "0 -8px 30px rgba(15, 23, 42, 0.1)"
     }
   }>
           <div style={{
@@ -3827,25 +3879,25 @@ function ExploreMap({
             gap: "12px"
           }}>
             <div>
-              <small style={{ color: "#9fb1c0" }}>
+              <small style={{ color: "#6b7280", fontWeight: "700" }}>
                 ARRIVAL IN
               </small>
-              <h2 style={{ color: "#36d6a0", margin: "5px 0" }}>
+              <h2 style={{ color: "#e36f48", margin: "5px 0" }}>
                 {remainingTime} min
               </h2>
             </div>
 
             <div>
-              <small style={{ color: "#9fb1c0" }}>
+              <small style={{ color: "#6b7280", fontWeight: "700" }}>
                 DISTANCE LEFT
               </small>
-              <h2 style={{ margin: "5px 0" }}>
+              <h2 style={{ margin: "5px 0", color: "#141923" }}>
                 {remainingDistance} km
               </h2>
             </div>
 
             <div>
-              <small style={{ color: "#9fb1c0" }}>
+              <small style={{ color: "#6b7280", fontWeight: "700" }}>
                 MODE
               </small>
               <h2 style={{ margin: "5px 0" }}>
@@ -3935,13 +3987,13 @@ return (
             gap: "6px",
             padding: "7px 14px",
             borderRadius: "20px",
-            background: "rgba(40, 215, 160, 0.12)",
-            border: "1px solid rgba(40, 215, 160, 0.35)",
-            color: "#28d7a0",
+            background: "#fff2ed",
+            border: "1px solid #fbd5c7",
+            color: "#c2410c",
             fontSize: "12px",
             fontWeight: "700",
             cursor: locationStatus === "loading" ? "wait" : "pointer",
-            boxShadow: "0 2px 8px rgba(40, 215, 160, 0.15)",
+            boxShadow: "0 2px 8px rgba(227, 111, 72, 0.12)",
             transition: "all 0.2s ease"
           }}
         >
@@ -3981,9 +4033,9 @@ return (
           justifyContent: "space-between",
           gap: "12px",
           padding: "12px 14px",
-          background: "#151e28",
-          border: "1px solid #293744",
-          borderRadius: "10px",
+          background: "#f7f8fa",
+          border: "1px solid #e2e8f0",
+          borderRadius: "12px",
           marginBottom: "12px",
           cursor: "pointer"
         }}>
@@ -3991,11 +4043,11 @@ return (
             display: "flex",
             alignItems: "center",
             gap: "9px",
-            color: "#e8eef2",
+            color: "#141923",
             fontSize: "12px",
-            fontWeight: 500
+            fontWeight: 600
           }}>
-            <MapPin size={16} color="#2bd9a0" />
+            <MapPin size={16} color="#e36f48" />
             Use my current GPS location
           </span>
 
@@ -4005,7 +4057,7 @@ return (
             height: "22px",
             flexShrink: 0,
             borderRadius: "20px",
-            background: useCurrentLocation ? "#2bd9a0" : "#344452",
+            background: useCurrentLocation ? "#0f9f76" : "#cbd5e1",
             transition: "background 0.2s"
           }}>
             <input
@@ -4072,12 +4124,12 @@ return (
                 left: 0,
                 right: 0,
                 marginTop: "4px",
-                background: "#121b24",
-                border: "1px solid rgba(40, 215, 160, 0.3)",
-                borderRadius: "10px",
+                background: "#ffffff",
+                border: "1px solid #dfe4ec",
+                borderRadius: "12px",
                 overflow: "hidden",
                 zIndex: 999,
-                boxShadow: "0 10px 25px rgba(0,0,0,0.6)",
+                boxShadow: "0 10px 28px rgba(15, 23, 42, 0.12)",
                 maxHeight: "240px",
                 overflowY: "auto"
               }}>
@@ -4098,30 +4150,30 @@ return (
                       padding: "11px 14px",
                       textAlign: "left",
                       background: "transparent",
-                      color: "#f3f6f8",
+                      color: "#141923",
                       border: "none",
-                      borderBottom: "1px solid #1e2c38",
+                      borderBottom: "1px solid #eef1f5",
                       cursor: "pointer",
                       transition: "background 0.15s"
                     }}
-                    onMouseEnter={(e) => e.currentTarget.style.background = "#1a2734"}
+                    onMouseEnter={(e) => e.currentTarget.style.background = "#f7f8fa"}
                     onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                   >
                     <div style={{ paddingRight: "10px" }}>
-                      <div style={{ fontSize: "13px", fontWeight: "600", color: "#f1f5f9" }}>{place.label}</div>
+                      <div style={{ fontSize: "13px", fontWeight: "600", color: "#141923" }}>{place.label}</div>
                       {place.sublabel && (
-                        <small style={{ color: "#94a3b8", fontSize: "11px" }}>{place.sublabel}</small>
+                        <small style={{ color: "#6b7280", fontSize: "11px" }}>{place.sublabel}</small>
                       )}
                     </div>
                     <span style={{
                       flexShrink: 0,
                       fontSize: "11px",
                       fontWeight: "700",
-                      color: "#28d7a0",
-                      background: "rgba(40, 215, 160, 0.12)",
+                      color: "#0f766e",
+                      background: "#e6f7f2",
                       padding: "3px 8px",
                       borderRadius: "12px",
-                      border: "1px solid rgba(40, 215, 160, 0.25)"
+                      border: "1px solid #a7f3d0"
                     }}>
                       {Number.isFinite(place.distance)
                         ? (place.distance < 1
@@ -4178,12 +4230,12 @@ return (
             left: 0,
             right: 0,
             marginTop: "4px",
-            background: "#121b24",
-            border: "1px solid rgba(40, 215, 160, 0.3)",
-            borderRadius: "10px",
+            background: "#ffffff",
+            border: "1px solid #dfe4ec",
+            borderRadius: "12px",
             overflow: "hidden",
             zIndex: 999,
-            boxShadow: "0 10px 25px rgba(0,0,0,0.6)",
+            boxShadow: "0 10px 28px rgba(15, 23, 42, 0.12)",
             maxHeight: "260px",
             overflowY: "auto"
           }}>
@@ -4204,30 +4256,30 @@ return (
                   padding: "11px 14px",
                   textAlign: "left",
                   background: "transparent",
-                  color: "#f3f6f8",
+                  color: "#141923",
                   border: "none",
-                  borderBottom: "1px solid #1e2c38",
+                  borderBottom: "1px solid #eef1f5",
                   cursor: "pointer",
                   transition: "background 0.15s"
                 }}
-                onMouseEnter={(e) => e.currentTarget.style.background = "#1a2734"}
+                onMouseEnter={(e) => e.currentTarget.style.background = "#f7f8fa"}
                 onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
               >
                 <div style={{ paddingRight: "10px" }}>
-                  <div style={{ fontSize: "13px", fontWeight: "600", color: "#f1f5f9" }}>{place.label}</div>
+                  <div style={{ fontSize: "13px", fontWeight: "600", color: "#141923" }}>{place.label}</div>
                   {place.sublabel && (
-                    <small style={{ color: "#94a3b8", fontSize: "11px" }}>{place.sublabel}</small>
+                    <small style={{ color: "#6b7280", fontSize: "11px" }}>{place.sublabel}</small>
                   )}
                 </div>
                 <span style={{
                   flexShrink: 0,
                   fontSize: "11px",
                   fontWeight: "700",
-                  color: "#28d7a0",
-                  background: "rgba(40, 215, 160, 0.12)",
+                  color: "#0f766e",
+                  background: "#e6f7f2",
                   padding: "3px 8px",
                   borderRadius: "12px",
-                  border: "1px solid rgba(40, 215, 160, 0.25)"
+                  border: "1px solid #a7f3d0"
                 }}>
                   {Number.isFinite(place.distance)
                     ? (place.distance < 1
@@ -4273,13 +4325,14 @@ return (
                 }}
                 style={{
                   border: travelMode === option.id
-                    ? "2px solid #16a9e0"
-                    : "1px solid #25333e",
+                    ? "1.5px solid #e36f48"
+                    : "1px solid #e2e8f0",
                   background: travelMode === option.id
-                    ? "#142b3b"
-                    : "transparent",
+                    ? "#fff2ed"
+                    : "#ffffff",
+                  color: "#141923",
                   padding: "12px",
-                  borderRadius: "10px",
+                  borderRadius: "12px",
                   textAlign: "left"
                 }}
               >
@@ -4301,9 +4354,9 @@ return (
               width: "100%",
               marginTop: "14px",
               padding: "14px",
-              borderRadius: "10px",
+              borderRadius: "999px",
               border: "none",
-              background: "#16a9e0",
+              background: "#e36f48",
               color: "#ffffff",
               fontWeight: "700",
               cursor: "pointer"
@@ -4316,9 +4369,9 @@ return (
             <div style={{
               marginTop: "16px",
               padding: "16px",
-              borderRadius: "12px",
-              background: "#142b3b",
-              border: "1px solid #16a9e0"
+              borderRadius: "14px",
+              background: "#fff2ed",
+              border: "1px solid #fbd5c7"
             }}>
               <b className="green">LIVE NAVIGATION</b>
 
@@ -4382,14 +4435,14 @@ return (
           alignItems: "center",
           marginBottom: "8px",
           fontSize: "12px",
-          color: "#9aaab7",
+          color: "#6b7280",
           padding: "0 2px"
         }}>
           <span>
-            <strong style={{ color: "#28d7a0" }}>{visibleIssues.length}</strong> {visibleIssues.length === 1 ? "issue" : "issues"} in <strong>{distance}</strong>
+            <strong style={{ color: "#0f9f76" }}>{visibleIssues.length}</strong> {visibleIssues.length === 1 ? "issue" : "issues"} in <strong>{distance}</strong>
           </span>
           <span>
-            <strong style={{ color: "#16a9e0" }}>{intelligenceLayers.length}</strong> {intelligenceLayers.length === 1 ? "layer" : "layers"} active
+            <strong style={{ color: "#2563eb" }}>{intelligenceLayers.length}</strong> {intelligenceLayers.length === 1 ? "layer" : "layers"} active
           </span>
         </div>
 
@@ -4397,9 +4450,9 @@ return (
           position: "relative",
           height: "360px",
           width: "100%",
-          borderRadius: "12px",
+          borderRadius: "16px",
           overflow: "hidden",
-          border: "1px solid #25333e"
+          border: "1px solid #e2e8f0"
         }}>
           <MapContainer
             center={position}
@@ -4621,14 +4674,14 @@ return (
               width: "38px",
               height: "38px",
               borderRadius: "10px",
-              background: "rgba(16, 29, 42, 0.94)",
-              border: "1px solid rgba(43, 217, 162, 0.4)",
-              color: "#28d7a0",
+              background: "rgba(255, 255, 255, 0.95)",
+              border: "1px solid #dfe4ec",
+              color: "#e36f48",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               cursor: "pointer",
-              boxShadow: "0 6px 16px rgba(0,0,0,0.5)",
+              boxShadow: "0 4px 14px rgba(15, 23, 42, 0.14)",
               backdropFilter: "blur(8px)"
             }}
           >
@@ -4667,7 +4720,7 @@ return (
         ].filter(item => filters.length === 0 || filters.includes(item.key)).map(item => (
           <span key={item.key} style={{
             display: "flex", alignItems: "center", gap: "5px",
-            fontSize: "11px", color: "#9aaab7"
+            fontSize: "11px", color: "#4b5563"
           }}>
             <span style={{
               width: "9px", height: "9px", borderRadius: "50%",
@@ -4685,9 +4738,10 @@ return (
               fontSize: "10px",
               padding: "2px 8px",
               borderRadius: "12px",
-              background: "#162836",
-              border: "1px solid #16a9e0",
-              color: "#75c8ff"
+              background: "#eff6ff",
+              border: "1px solid #bfdbfe",
+              color: "#1d4ed8",
+              fontWeight: 600
             }}>
               ✦ {layer}
             </span>
@@ -4706,10 +4760,10 @@ return (
           gap: "8px",
           width: "100%",
           padding: "12px 16px",
-          background: filtersOpen ? "#1a2d3c" : "#151e28",
-          border: `1px solid ${filtersOpen ? "#28d7a0" : "#293744"}`,
-          borderRadius: filtersOpen ? "12px 12px 0 0" : "12px",
-          color: "#e8eef2",
+          background: filtersOpen ? "#fff2ed" : "#ffffff",
+          border: `1px solid ${filtersOpen ? "#e36f48" : "#e6eaf0"}`,
+          borderRadius: filtersOpen ? "14px 14px 0 0" : "14px",
+          color: "#141923",
           fontWeight: 600,
           fontSize: "13px",
           cursor: "pointer",
@@ -4717,14 +4771,14 @@ return (
         }}
       >
         <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <SlidersHorizontal size={16} color="#28d7a0" />
+          <SlidersHorizontal size={16} color="#e36f48" />
           Map Filters & Layers
           {(filters.length > 0 || intelligenceLayers.length > 0) && (
             <span style={{
-              background: "#28d7a0",
-              color: "#0d1620",
-              borderRadius: "10px",
-              padding: "1px 7px",
+              background: "#e36f48",
+              color: "#ffffff",
+              borderRadius: "999px",
+              padding: "1px 8px",
               fontSize: "11px",
               fontWeight: 700
             }}>
@@ -4743,10 +4797,10 @@ return (
 
       {filtersOpen && (
         <div style={{
-          background: "#151e28",
-          border: "1px solid #293744",
+          background: "#ffffff",
+          border: "1px solid #e6eaf0",
           borderTop: "none",
-          borderRadius: "0 0 12px 12px",
+          borderRadius: "0 0 14px 14px",
           padding: "16px"
         }}>
           <div style={{ marginBottom: "14px" }}>
@@ -4759,8 +4813,8 @@ return (
                 style={{ width: "100%", display: "flex", justifyContent: "space-between", padding: "10px 0" }}
               >
                 <span>{opt}</span>
-                <span style={{ color: filters.includes(opt) ? "#28d7a0" : "#5a7080" }}>
-                  {filters.includes(opt) ? <Check size={16} /> : <span style={{ opacity: 0.35 }}>○</span>}
+                <span style={{ color: filters.includes(opt) ? "#e36f48" : "#9ca3af" }}>
+                  {filters.includes(opt) ? <Check size={16} /> : <span style={{ opacity: 0.4 }}>○</span>}
                 </span>
               </button>
             ))}
@@ -4777,7 +4831,7 @@ return (
               >
                 <span>{layer}</span>
                 <span style={{
-                  color: intelligenceLayers.includes(layer) ? "#28d7a0" : "#5a7080",
+                  color: intelligenceLayers.includes(layer) ? "#0f9f76" : "#9ca3af",
                   fontWeight: intelligenceLayers.includes(layer) ? 700 : 400
                 }}>
                   {intelligenceLayers.includes(layer) ? "On" : "Off"}
@@ -4920,16 +4974,16 @@ function MapZoomControls({ style }) {
           width: "38px",
           height: "38px",
           borderRadius: "10px",
-          background: "rgba(16, 29, 42, 0.94)",
-          border: "1px solid rgba(43, 217, 162, 0.4)",
-          color: "#28d7a0",
+          background: "rgba(255, 255, 255, 0.95)",
+          border: "1px solid #dfe4ec",
+          color: "#141923",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           cursor: "pointer",
           fontSize: "20px",
           fontWeight: "700",
-          boxShadow: "0 6px 16px rgba(0,0,0,0.5)",
+          boxShadow: "0 4px 14px rgba(15, 23, 42, 0.14)",
           backdropFilter: "blur(8px)"
         }}
       >
@@ -4946,16 +5000,16 @@ function MapZoomControls({ style }) {
           width: "38px",
           height: "38px",
           borderRadius: "10px",
-          background: "rgba(16, 29, 42, 0.94)",
-          border: "1px solid rgba(43, 217, 162, 0.4)",
-          color: "#28d7a0",
+          background: "rgba(255, 255, 255, 0.95)",
+          border: "1px solid #dfe4ec",
+          color: "#141923",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           cursor: "pointer",
           fontSize: "20px",
           fontWeight: "700",
-          boxShadow: "0 6px 16px rgba(0,0,0,0.5)",
+          boxShadow: "0 4px 14px rgba(15, 23, 42, 0.14)",
           backdropFilter: "blur(8px)"
         }}
       >
@@ -5061,6 +5115,18 @@ function CaptureReport({
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
+  const [captureStep, setCaptureStep] = useState(() => (photo?.previewUrl ? "details" : "category"));
+  const allCategoryItems = REPORT_CATEGORY_GROUPS.flatMap(g => g.items);
+  const [selectedSubCatId, setSelectedSubCatId] = useState(() => {
+    const match = allCategoryItems.find(item => item.backendCategory === category);
+    return match?.id || "pothole";
+  });
+  const selectedSubCat = allCategoryItems.find(item => item.id === selectedSubCatId) || allCategoryItems[0];
+
+  const handleSelectSubCategory = (item) => {
+    setSelectedSubCatId(item.id);
+    setCategory(item.backendCategory);
+  };
 
   const handlePhotoSelect = async (event, source = "camera") => {
     const file = event.target.files?.[0];
@@ -5131,11 +5197,112 @@ function CaptureReport({
     reader.readAsDataURL(file);
   };
 
+  if (captureStep === "category") {
+    return (
+      <div className="page" style={{ display: "flex", flexDirection: "column", minHeight: "100%", paddingBottom: 0 }}>
+        <StatusBarTitle title="Select Category" back={() => go("Home")} />
+
+        {REPORT_CATEGORY_GROUPS.map(group => {
+          const GroupIcon = group.GroupIcon;
+          return (
+            <section className="cat-section" key={group.id}>
+              <div className="cat-section-head">
+                <GroupIcon size={17} />
+                <span>{group.title}</span>
+              </div>
+              <div className="cat-grid">
+                {group.items.map(item => {
+                  const IconComp = item.Icon;
+                  const isSelected = selectedSubCat?.id === item.id;
+                  return (
+                    <button
+                      type="button"
+                      key={item.id}
+                      className={`cat-card ${isSelected ? "selected" : ""}`}
+                      onClick={() => handleSelectSubCategory(item)}
+                    >
+                      {isSelected && (
+                        <span className="cat-check-badge" aria-hidden="true">
+                          <Check size={12} strokeWidth={3} />
+                        </span>
+                      )}
+                      <span
+                        className="cat-icon-circle"
+                        style={{ backgroundColor: item.circleBg, color: item.iconColor }}
+                      >
+                        <IconComp size={20} />
+                      </span>
+                      <span className="cat-label">{item.label}</span>
+                      {item.tag && <span className="cat-tag-pill">{item.tag}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
+
+        <div className="sticky-footer-cta">
+          <div className="sticky-selected-row">
+            <span
+              className="sticky-selected-dot"
+              style={{ backgroundColor: selectedSubCat?.dotColor || "#DC4C4C" }}
+            />
+            <span>{selectedSubCat?.label || category}</span>
+          </div>
+          <Button
+            onClick={() => {
+              if (!issue.trim() && selectedSubCat?.label) {
+                setIssue(selectedSubCat.label);
+              }
+              setCaptureStep("details");
+            }}
+          >
+            Next
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const SelectedCatIcon = selectedSubCat?.Icon || AlertCircle;
+
   return (
     <div className="page">
-      <StatusBarTitle title="Report an issue" back={() => go("Home")} />
+      <StatusBarTitle title="Report details" back={() => setCaptureStep("category")} />
 
-      <Label>01 / 03 &nbsp; CAPTURE EVIDENCE</Label>
+      <div className="selected-category-banner">
+        <div className="selected-category-banner-left">
+          <span
+            className="cat-icon-circle"
+            style={{
+              width: 36,
+              height: 36,
+              backgroundColor: selectedSubCat?.circleBg || "#FEE2E2",
+              color: selectedSubCat?.iconColor || "#DC2626",
+            }}
+          >
+            <SelectedCatIcon size={17} />
+          </span>
+          <div>
+            <b style={{ display: "block", fontSize: "13px", color: "#141923" }}>
+              {selectedSubCat?.label || category}
+            </b>
+            <small className="muted" style={{ fontSize: "10px" }}>
+              Category: {category}
+            </small>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="selected-category-change-btn"
+          onClick={() => setCaptureStep("category")}
+        >
+          Change
+        </button>
+      </div>
+
+      <Label>02 / 03 &nbsp; CAPTURE EVIDENCE</Label>
 
       <div
         className="camera-placeholder"
@@ -5177,20 +5344,6 @@ function CaptureReport({
         />
         <small className="muted">{description.length}/200 characters</small>
       </label>
-
-      <Label>CATEGORY</Label>
-
-      <div className="chip-wrap">
-        {["Roads", "Water", "Waste", "Street lighting", "Other"].map(x => (
-          <button
-            className={`chip ${category === x ? "on" : ""}`}
-            key={x}
-            onClick={() => setCategory(x)}
-          >
-            {x}
-          </button>
-        ))}
-      </div>
 
       <Card>
         <div className="split">

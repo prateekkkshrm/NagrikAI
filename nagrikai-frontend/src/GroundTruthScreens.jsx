@@ -1000,7 +1000,7 @@ function AuthorityResolutionCard({ report, embedded = false }) {
         style: {
           marginBottom: "14px",
           paddingBottom: "12px",
-          borderBottom: "1px solid rgba(255,255,255,0.08)",
+          borderBottom: "1px solid #e6eaf0",
         },
       }
     : { className: "panel" };

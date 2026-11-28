@@ -217,7 +217,7 @@ export default function LocationPicker({
             width: "100%",
             borderRadius: "10px",
             overflow: "hidden",
-            border: "1px solid #25333e",
+            border: "1px solid #e2e8f0",
             margin: "8px 0",
           }}
         >
