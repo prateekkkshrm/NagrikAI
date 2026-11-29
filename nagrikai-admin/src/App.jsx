@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import appLogo from "../../nagrikai-frontend/public/nagrikai-logo.png";
 import {
   AlertTriangle,
   Bell,
@@ -89,7 +90,7 @@ function LoginScreen({ onSuccess }) {
       <main className="login-layout">
         <section className="login-intro" aria-label="NagrikAI administration">
           <div className="login-brand">
-            <div className="brand-badge">NA</div>
+            <img className="brand-badge" src={appLogo} alt="NagrikAI app logo" />
             <div>
               <h1>NagrikAI</h1>
               <p>Admin Dashboard</p>
@@ -396,7 +397,7 @@ export default function App() {
       {/* Dashboard navigation */}
       <aside className="sq-sidebar">
         <div className="sidebar-brand">
-          <div className="brand-badge">NA</div>
+          <img className="brand-badge" src={appLogo} alt="NagrikAI app logo" />
           <div>
             <h2>NagrikAI</h2>
             <small>Civic Admin Portal</small>
