@@ -119,6 +119,7 @@ button { cursor: pointer; }
   transition: background 0.15s ease;
 }
 .icon-btn:hover { background: rgba(15, 23, 42, 0.06); }
+.home-shortcut { margin: 0 0 6px; }
 
 .eyebrow {
   font-size: 10px;
@@ -1286,3 +1287,293 @@ button { cursor: pointer; }
   .profile-nav-row { height: 46px; min-height: 46px; padding: 0 12px; }
 }
 .profile-logout-action { margin-top: 16px; }
+
+.gt-directory-shortcut {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #a7f3d0;
+  border-radius: 14px;
+  background: #ecfdf5;
+  color: #065f46;
+  text-align: left;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.035);
+}
+
+.gt-directory-shortcut:hover {
+  border-color: #0f9f76;
+  background: #e6f7f2;
+}
+
+.gt-directory-shortcut-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0f766e;
+}
+
+.gt-directory-shortcut-copy {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+
+.gt-directory-shortcut-copy strong {
+  font-size: 12px;
+}
+
+.gt-directory-shortcut-copy small {
+  color: #4b5563;
+  font-size: 10px;
+}
+
+.help-directory-heading-icon {
+  color: #0f766e;
+}
+
+.help-directory-intro {
+  margin: -5px 0 16px !important;
+  color: #6b7280 !important;
+}
+
+.help-directory-location-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  color: #476253;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.help-directory-select-wrap {
+  position: relative;
+  margin-bottom: 14px;
+}
+
+.help-directory-select-wrap select {
+  width: 100%;
+  min-height: 42px;
+  appearance: none;
+  padding: 0 38px 0 12px;
+  border: 1px solid #dce7df;
+  border-radius: 11px;
+  background: #ffffff;
+  color: #20342a;
+  font: inherit;
+  font-size: 12px;
+}
+
+.help-directory-select-wrap > svg {
+  position: absolute;
+  top: 13px;
+  right: 12px;
+  color: #718076;
+  pointer-events: none;
+}
+
+.help-directory-filters {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0 8px;
+  scrollbar-width: none;
+}
+
+.help-directory-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.help-directory-filters button {
+  flex: none;
+  padding: 7px 10px;
+  border: 1px solid #e0e8e2;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #526357;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.help-directory-filters button.active {
+  border-color: #0f766e;
+  background: #e6f7f2;
+  color: #0f766e;
+}
+
+.help-directory-hint,
+.help-directory-message {
+  padding: 11px 12px;
+  border: 1px solid #e6eaf0;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #6b7280;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.help-directory-error {
+  padding: 12px;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  background: #fff3f2;
+  color: #b91c1c;
+  font-size: 11px;
+}
+
+.help-directory-error p {
+  margin: 0 0 8px;
+  color: inherit;
+}
+
+.help-directory-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #8f1d1d;
+  font-size: 11px;
+}
+
+.help-directory-list {
+  display: grid;
+  gap: 10px;
+}
+
+.help-directory-card {
+  padding: 13px;
+  border: 1px solid #e1ebe4;
+  border-radius: 15px;
+  background: #ffffff;
+  box-shadow: var(--shadow-card);
+}
+
+.help-directory-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.help-directory-category,
+.help-directory-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+}
+
+.help-directory-category {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #e6f7f2;
+  color: #0f766e;
+  font-weight: 700;
+}
+
+.help-directory-category.emergency {
+  background: #fff2ed;
+  color: #c2410c;
+}
+
+.help-directory-category.helpline {
+  background: #f3f5f8;
+  color: #475569;
+}
+
+.help-directory-verified {
+  color: #718076;
+}
+
+.help-directory-card h2 {
+  margin: 10px 0 3px;
+  font-size: 15px;
+}
+
+.help-directory-org,
+.help-directory-role {
+  margin: 2px 0 !important;
+  font-size: 10.5px !important;
+}
+
+.help-directory-org {
+  color: #476253 !important;
+  font-weight: 600;
+}
+
+.help-directory-role {
+  color: #718076 !important;
+}
+
+.help-directory-scope {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  color: #0f766e !important;
+  font-size: 10px !important;
+  font-weight: 600;
+}
+
+.help-directory-scope svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.help-directory-description {
+  color: #59665d !important;
+  font-size: 10.5px !important;
+}
+
+.help-directory-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 11px;
+}
+
+.help-directory-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 31px;
+  padding: 6px 9px;
+  border: 1px solid #e2e8e3;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.help-directory-action[href^="mailto:"] {
+  overflow-wrap: anywhere;
+}
+
+.help-directory-action.call {
+  border-color: #cde9da;
+  background: #eef8f1;
+  color: #17623b;
+}
+
+.help-directory-action.source {
+  color: #0f766e;
+}
+
+.help-directory-disclaimer {
+  margin: 13px 2px 4px !important;
+  color: #718076 !important;
+  font-size: 9.5px !important;
+}

@@ -4,6 +4,7 @@ import { BrandMark } from "./components/BrandMark";
 import WeatherSky from "./WeatherSky";
 import HeadlinesCarousel from "./HeadlinesCarousel";
 import LocationPicker from "./LocationPicker";
+import PublicHelpDirectory from "./PublicHelpDirectory";
 import {
   GroundTruthScreen,
   IssueDetailsScreen,
@@ -91,7 +92,7 @@ const REPORT_CATEGORY_GROUPS = [
 const screens = [
   "Splash", "Welcome", "Language", "Login", "Email verification", "Home", "Explore map", "Map filters",
   "Capture report", "Review report", "Possible duplicate", "Report submitted", "Issue details",
-  "GroundTruth AI", "Responsible authority", "Complaint handoff", "Reference tracking", "Weather & air",
+  "GroundTruth AI", "Responsible authority", "Public help directory", "Complaint handoff", "Reference tracking", "Weather & air",
   "Ask NagrikAI", "AI conversations", "Voice assistant", "Civic navigation", "City analytics", "Profile", "Report history",
   "Notifications", "Accessibility", "Privacy & settings", "Loading", "Empty history", "Connection error"
 ];
@@ -1649,6 +1650,17 @@ function App() {
     <div className="device">
 
       <main className="screen-content">
+        {screen !== "Home" && screen !== "Profile" && (
+          <button
+            type="button"
+            className="icon-btn home-shortcut"
+            onClick={() => go("Home")}
+            aria-label="Go to home"
+            title="Go to home"
+          >
+            <ChevronLeft size={19} />
+          </button>
+        )}
         {screen === "Splash" && <Splash go={go} />}
         {screen === "Welcome" && (
           <Welcome
@@ -1811,6 +1823,9 @@ function App() {
           />
         )}
         {screen === "Responsible authority" && <Authority go={go} />}
+        {screen === "Public help directory" && (
+          <PublicHelpDirectory locationDetails={locationDetails} />
+        )}
         {screen === "Complaint handoff" && <Handoff go={go} notify={notify} />}
         {screen === "Reference tracking" && (
           <TrackingScreen
@@ -1916,7 +1931,7 @@ function App() {
     </div>
     <aside className="screen-index">
       <div className="index-head"><BrandMark small /><div><b>NagrikAI</b><small>Prototype navigation</small></div></div>
-      <p className="index-caption">ALL 30 SCREENS</p>
+      <p className="index-caption">ALL 31 SCREENS</p>
       <div className="index-grid">{screens.map((s, i) => <button key={s} className={screen === s || (s === "Ask NagrikAI" && askAiOpen) ? "active" : ""} onClick={() => go(s)}><span>{String(i + 1).padStart(2, "0")}</span>{s}</button>)}</div>
       <p className="index-note">Use this panel to preview every designed screen. The bottom navigation and in-screen actions are also connected.</p>
     </aside>
@@ -7024,6 +7039,7 @@ function Profile({ go, onLogout, authLoading }) {
       )}
 
       {[
+        ["Public help directory", "Public help directory"],
         ["Your reports", "Report history"],
         ["AI conversations", "AI conversations"],
         ["Notifications", "Notifications"],

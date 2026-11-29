@@ -109,6 +109,29 @@ export async function fetchDashboardData(session) {
   };
 }
 
+export async function fetchHelpDirectoryContacts(session) {
+  if (!session?.token) {
+    throw new Error("Admin session missing.");
+  }
+
+  const data = await callAdminFunction({ action: "directory_data" }, session.token);
+  if (!Array.isArray(data.contacts)) {
+    throw new Error("Admin API returned an invalid directory response.");
+  }
+  return data.contacts;
+}
+
+export async function saveHelpDirectoryContact(session, contact) {
+  if (!session?.token) {
+    throw new Error("Admin session missing.");
+  }
+
+  return await callAdminFunction(
+    { action: "directory_save", contact },
+    session.token
+  );
+}
+
 export async function resolveReportIssue(
   session,
   { reportId, resolutionNote, photoBase64, photoMimeType }

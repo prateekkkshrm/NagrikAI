@@ -58,11 +58,11 @@ export default function AuthoMeterView({ reports, authoMeter }) {
   const avgHrs = Number(authoMeter?.avg_resolution_hours ?? 0);
 
   const gaugeTone = !hasMeter
-    ? "#94a3b8"
+    ? "#a4b5a6"
     : trustPct >= 75
-      ? "#10b981"
+      ? "#43885b"
       : trustPct >= 50
-        ? "#f59e0b"
+        ? "#d88936"
         : "#ef4444";
 
   return (
@@ -90,7 +90,7 @@ export default function AuthoMeterView({ reports, authoMeter }) {
             <div
               className="meter-ring"
               style={{
-                background: `conic-gradient(${gaugeTone} ${trustPct * 3.6}deg, #e2e8f0 0deg)`,
+                background: `conic-gradient(${gaugeTone} ${trustPct * 3.6}deg, #e4ebe5 0deg)`,
               }}
             >
               <div className="meter-ring-inner">

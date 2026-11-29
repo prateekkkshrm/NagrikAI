@@ -4,10 +4,12 @@ import {
   ArrowLeft,
   Camera,
   CheckCircle2,
+  ChevronRight,
   Clock3,
   FileText,
   Image as ImageIcon,
   MapPin,
+  Phone,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
@@ -383,6 +385,19 @@ export function GroundTruthScreen({
           </button>
         }
       />
+
+      <button
+        type="button"
+        className="gt-directory-shortcut"
+        onClick={() => go("Public help directory")}
+      >
+        <span className="gt-directory-shortcut-icon"><Phone size={16} /></span>
+        <span className="gt-directory-shortcut-copy">
+          <strong>Public help directory</strong>
+          <small>Official local contacts and support numbers</small>
+        </span>
+        <ChevronRight size={16} />
+      </button>
 
       <div className="eyebrow">EVIDENCE + COMMUNITY CORROBORATION</div>
       <h1>Verify what's really on the ground.</h1>

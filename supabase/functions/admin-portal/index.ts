@@ -145,6 +145,102 @@ function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(val)));
 }
 
+function parseDirectoryContact(raw: unknown): Record<string, unknown> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error("A directory contact is required.");
+  }
+
+  const input = raw as Record<string, unknown>;
+  const text = (value: unknown, maxLength: number): string =>
+    String(value ?? "").trim().slice(0, maxLength);
+  const displayName = text(input.display_name, 140);
+  const organization = text(input.organization, 140);
+  const role = text(input.role, 140);
+  const locationName = text(input.location_name, 120);
+  const scopeLabel = text(input.scope_label, 180);
+  const category = text(input.category, 24);
+  const phone = text(input.phone, 60);
+  const email = text(input.email, 254).toLowerCase();
+  const websiteUrl = text(input.website_url, 2048);
+  const sourceUrl = text(input.source_url, 2048);
+  const description = text(input.description, 500);
+  const allowedCategories = ["representative", "authority", "emergency", "helpline"];
+
+  if (!displayName || !locationName || !scopeLabel || !sourceUrl) {
+    throw new Error("Contact name, location, coverage, and source URL are required.");
+  }
+  if (!allowedCategories.includes(category)) {
+    throw new Error("Choose a valid directory category.");
+  }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error("Enter a valid public email address.");
+  }
+
+  const validateUrl = (value: string, label: string): string | null => {
+    if (!value) return null;
+    try {
+      const url = new URL(value);
+      if (url.protocol !== "http:" && url.protocol !== "https:") {
+        throw new Error();
+      }
+      return url.toString();
+    } catch {
+      throw new Error(`${label} must be a valid http or https URL.`);
+    }
+  };
+
+  const id = text(input.id, 36);
+  if (id && !/^[0-9a-f-]{36}$/i.test(id)) {
+    throw new Error("Contact ID is invalid.");
+  }
+
+  const aliasesInput = Array.isArray(input.location_aliases)
+    ? input.location_aliases
+    : String(input.location_aliases ?? "").split(",");
+  const locationAliases = aliasesInput
+    .map((alias) => text(alias, 80))
+    .filter(Boolean)
+    .slice(0, 20);
+  const sortOrder = Number(input.sort_order ?? 100);
+  if (!Number.isInteger(sortOrder) || sortOrder < -999 || sortOrder > 9999) {
+    throw new Error("Display order must be a whole number between -999 and 9999.");
+  }
+
+  const verifiedAt = text(input.verified_at, 10);
+  if (verifiedAt && !/^\d{4}-\d{2}-\d{2}$/.test(verifiedAt)) {
+    throw new Error("Checked date must use YYYY-MM-DD.");
+  }
+  if (verifiedAt) {
+    const parsedDate = new Date(`${verifiedAt}T00:00:00.000Z`);
+    if (
+      Number.isNaN(parsedDate.getTime()) ||
+      parsedDate.toISOString().slice(0, 10) !== verifiedAt
+    ) {
+      throw new Error("Checked date is not a valid calendar date.");
+    }
+  }
+
+  return {
+    ...(id ? { id } : {}),
+    display_name: displayName,
+    organization,
+    role,
+    category,
+    location_name: locationName,
+    location_aliases: locationAliases,
+    scope_label: scopeLabel,
+    phone: phone || null,
+    email: email || null,
+    website_url: validateUrl(websiteUrl, "Website URL"),
+    source_url: validateUrl(sourceUrl, "Source URL"),
+    description,
+    sort_order: sortOrder,
+    is_active: input.is_active !== false,
+    verified_at: verifiedAt || null,
+    updated_at: new Date().toISOString(),
+  };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -201,6 +297,41 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+
+    if (action === "directory_data") {
+      const { data: contacts, error } = await admin
+        .from("help_directory_contacts")
+        .select("*")
+        .order("location_name")
+        .order("sort_order")
+        .order("display_name");
+
+      if (error) throw error;
+      if (!Array.isArray(contacts)) {
+        throw new Error("Directory query returned an invalid response.");
+      }
+      return respond({ ok: true, contacts });
+    }
+
+    if (action === "directory_save") {
+      let contact: Record<string, unknown>;
+      try {
+        contact = parseDirectoryContact(body?.contact);
+      } catch (validationError) {
+        const message = validationError instanceof Error
+          ? validationError.message
+          : "Directory contact is invalid.";
+        return respond({ error: message }, 400);
+      }
+      const { data, error } = await admin
+        .from("help_directory_contacts")
+        .upsert(contact, { onConflict: "id" })
+        .select("*")
+        .single();
+
+      if (error) throw error;
+      return respond({ ok: true, contact: data });
+    }
 
     if (action === "dashboard_data") {
       const { data: reports, error: reportsError } = await admin

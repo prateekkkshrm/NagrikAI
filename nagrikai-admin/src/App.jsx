@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Bell,
+  BookOpen,
   Bot,
   CheckCircle2,
   ChevronRight,
@@ -40,6 +41,7 @@ import IssueFixedView from "./components/IssueFixedView";
 import LiveDisplayView from "./components/LiveDisplayView";
 import AuthoMeterView from "./components/AuthoMeterView";
 import AiAssistantView from "./components/AiAssistantView";
+import HelpDirectoryView from "./components/HelpDirectoryView";
 
 const NAV_ITEMS = [
   { id: "home", label: "Home", icon: Home },
@@ -49,6 +51,7 @@ const NAV_ITEMS = [
   { id: "autho", label: "Autho-meter & Analytics", icon: Gauge },
   { id: "ai", label: "AI Assistant", icon: Bot },
   { id: "history", label: "History", icon: HistoryIcon },
+  { id: "directory", label: "Help Directory", icon: BookOpen },
 ];
 
 const PERIOD_TABS = [
@@ -83,65 +86,93 @@ function LoginScreen({ onSuccess }) {
 
   return (
     <div className="login-shell">
-      <div className="login-card">
-        <div className="login-brand">
-          <div className="brand-badge">NA</div>
-          <div>
-            <h1>NagrikAI</h1>
-            <p>Civic Operations Command</p>
+      <main className="login-layout">
+        <section className="login-intro" aria-label="NagrikAI administration">
+          <div className="login-brand">
+            <div className="brand-badge">NA</div>
+            <div>
+              <h1>NagrikAI</h1>
+              <p>Admin Dashboard</p>
+            </div>
           </div>
+
+          <p className="login-eyebrow"><span /> CIVIC OPERATIONS</p>
+          <h2 className="login-headline">
+            Smarter governance.
+            <br />
+            <span>Your city.</span>
+          </h2>
+          <p className="login-sub">Review civic reports and coordinate trusted action.</p>
+        </section>
+
+        <section className="login-card" aria-labelledby="login-title">
+          <div className="login-card-heading">
+            <span className="login-card-mark"><Lock size={18} /></span>
+            <div>
+              <h2 id="login-title" className="login-title">Admin sign in</h2>
+              <p>Use your administrator credentials.</p>
+            </div>
+          </div>
+
+          <form className="login-form" onSubmit={handleSubmit}>
+            <div>
+              <label className="field-label" htmlFor="admin-user">
+                ADMIN ID
+              </label>
+              <input
+                id="admin-user"
+                className="sq-input"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="Enter your admin ID"
+                autoComplete="username"
+              />
+            </div>
+
+            <div>
+              <label className="field-label" htmlFor="admin-pass">
+                PASSWORD
+              </label>
+              <input
+                id="admin-pass"
+                type="password"
+                className="sq-input"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                autoComplete="current-password"
+              />
+            </div>
+
+            {error && <div className="sq-alert danger">{error}</div>}
+
+            <button type="submit" className="sq-btn primary login-submit" disabled={loading}>
+              <Lock size={15} />
+              {loading ? "Signing in..." : "Sign in"}
+              <ChevronRight size={16} />
+            </button>
+          </form>
+
+          <div className="login-hint">
+            <ShieldCheck size={15} />
+            <span>Secure access for authorized administrators.</span>
+          </div>
+        </section>
+
+        <div className="login-art" aria-hidden="true">
+          <svg viewBox="0 0 440 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path className="art-skyline" d="M22 310V224h34v86m10 0V192h44v118m15 0v-68h36v68m172 0V218h40v92m12 0V177h47v133m12 0v-82h30v82" />
+            <path className="art-building" d="M174 311V168h92v143m-102 0h112m-95-143v-18h58v18m-46 0v-37h34v37m-17-37V96m-17 74h34m-34 25h34m-34 25h34m-34 25h34m-34 25h34m-17-78v30a17 17 0 0 1 34 0v30" />
+            <path className="art-building-detail" d="M190 180h12m-12 17h12m-12 17h12m-12 17h12m-12 17h12m36-68h12m-12 17h12m-12 17h12m-12 17h12m-12 17h12" />
+            <path className="art-ground" d="M20 312h400M40 339c85-23 258-23 355 0m-333 14c81-17 236-17 310 0" />
+            <path className="art-tree" d="M86 311v-34m0 12c-20 1-27-15-16-26 1-16 24-21 33-7 14 2 17 20 5 27m-22-13-13-9m23 19 13-13M352 311v-39m0 13c-22 0-30-18-17-30 2-17 26-21 36-6 15 3 18 23 5 31m-25-14-14-10m25 21 14-15" />
+            <circle className="art-sun" cx="365" cy="72" r="22" />
+            <path className="art-cloud" d="M47 102c0-12 16-17 23-8 5-18 30-17 34 1 12-4 22 5 21 16H48c-1-3-1-6-1-9Zm224-44c0-10 13-15 19-7 4-15 25-15 29 1 10-3 18 4 17 13h-64c-1-2-1-5-1-7Z" />
+            <path className="art-accent" d="M157 344h126" />
+          </svg>
+          <div className="art-caption"><span /> YOUR CITY</div>
         </div>
-
-        <h2 className="login-title">Admin Desk Sign-In</h2>
-        <p className="login-sub">
-          Connects live to your NagrikAI Supabase database to inspect citizen reports, verify authenticity, and upload repair proof back to the mobile app.
-        </p>
-
-        <form className="login-form" onSubmit={handleSubmit}>
-          <div>
-            <label className="field-label" htmlFor="admin-user">
-              ADMIN ID
-            </label>
-            <input
-              id="admin-user"
-              className="sq-input"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="admin01"
-              autoComplete="username"
-            />
-          </div>
-
-          <div>
-            <label className="field-label" htmlFor="admin-pass">
-              PASSWORD
-            </label>
-            <input
-              id="admin-pass"
-              type="password"
-              className="sq-input"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter admin password"
-              autoComplete="current-password"
-            />
-          </div>
-
-          {error && <div className="sq-alert danger">{error}</div>}
-
-          <button type="submit" className="sq-btn primary" disabled={loading}>
-            <Lock size={15} />
-            {loading ? "Connecting to Supabase..." : "Sign in to Admin Dashboard"}
-          </button>
-        </form>
-
-        <div className="login-hint">
-          <ShieldCheck size={15} className="text-teal" />
-          <span>
-            Privacy enforced: Citizen names, phone numbers &amp; emails are never exposed to the admin portal.
-          </span>
-        </div>
-      </div>
+      </main>
     </div>
   );
 }
@@ -362,7 +393,7 @@ export default function App() {
 
   return (
     <div className="admin-shell">
-      {/* Dark Navy Sidebar (ScholarQueue style) */}
+      {/* Dashboard navigation */}
       <aside className="sq-sidebar">
         <div className="sidebar-brand">
           <div className="brand-badge">NA</div>
@@ -502,6 +533,17 @@ export default function App() {
         </header>
 
         <main className="sq-workspace">
+          <svg
+            className="workspace-watermark"
+            viewBox="0 0 360 260"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M37 213h286M54 213V113h250v100M42 113h274l-22-17H64l-22 17Zm58 0V82h132v31m-110-31c20-31 70-31 90 0m-48-1V62m-67 58v93m33-93v93m67-93v93m33-93v93m33-93v93M87 213v-44a32 32 0 0 1 64 0v44m-150 0c0-15 12-27 27-27s27 12 27 27m199 0c0-20 16-36 36-36s36 16 36 36" />
+            <path d="M24 226h312M176 53V34m0 0c-12 0-22 8-24 19h48c-2-11-12-19-24-19Z" />
+            <circle cx="293" cy="48" r="13" />
+            <path d="M104 130h8m25 0h8m25 0h8m25 0h8m25 0h8m-140 24h8m25 0h8m25 0h8m25 0h8m25 0h8" />
+          </svg>
           {syncError && (
             <div className="sq-alert danger">
               <strong>Supabase Sync Error:</strong> {syncError}
@@ -535,7 +577,9 @@ export default function App() {
                           ? "Track Authority Autho-meter trust % and anonymous citizen authenticity scores."
                           : activeTab === "ai"
                             ? "AI co-pilot for prioritizing urgent reports, verifying evidence, and drafting replies."
-                            : "Chronological audit trail of admin resolutions and authenticity reviews."}
+                              : activeTab === "directory"
+                                ? "Manage official public contacts and helplines shown in the citizen app."
+                                : "Chronological audit trail of admin resolutions and authenticity reviews."}
               </p>
             </div>
 
@@ -666,7 +710,7 @@ export default function App() {
                   </select>
 
                   <div className="search-box">
-                    <Search size={14} color="#64748b" />
+                    <Search size={14} color="#718076" />
                     <input
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
@@ -1084,6 +1128,10 @@ export default function App() {
                 )}
               </div>
             </section>
+          )}
+
+          {activeTab === "directory" && (
+            <HelpDirectoryView session={session} onNotify={showToast} />
           )}
         </main>
       </div>

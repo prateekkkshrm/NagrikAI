@@ -24,5 +24,6 @@
     },
     "json.schemaDownload.trustedDomains": {
         "https://supabase.com/schemas/": true
-    }
+    },
+    "java.configuration.updateBuildConfiguration": "interactive"
 }

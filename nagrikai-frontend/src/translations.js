@@ -30,6 +30,28 @@ export const hi = {
   "Continue in English":"अंग्रेज़ी में आगे बढ़ें", "Selected language":"चुनी गई भाषा", "English":"अंग्रेज़ी", "Hindi":"हिन्दी", "English / हिन्दी":"अंग्रेज़ी / हिन्दी", "City":"शहर", "500 m":"500 मीटर", "2 km":"2 किमी", "5 km":"5 किमी", "1 hour ago":"1 घंटे पहले", "8 min ago":"8 मिनट पहले", "34 min ago":"34 मिनट पहले", "12 min":"12 मिनट", "18 min":"18 मिनट", "4.6 km":"4.6 किमी", "3.0 km":"3.0 किमी", "m away":"मीटर दूर", "High severity":"गंभीरता अधिक", "Improving":"सुधार हो रहा है", "Last saved snapshot: 09:20 IST":"आख़िरी सेव जानकारी: 09:20 IST", "Sample city data":"शहर का नमूना डेटा", "Aarav Sharma":"आरव शर्मा", "Alpha II":"अल्फ़ा II", "Pari Chowk":"परी चौक", "Knowledge Park":"नॉलेज पार्क", "Greater Noida":"ग्रेटर नोएडा"
 };
 
+Object.assign(hi, {
+  "ALL 31 SCREENS": "सभी 31 स्क्रीन",
+  "Public help directory": "सार्वजनिक सहायता निर्देशिका",
+  "Official contacts and support numbers": "आधिकारिक संपर्क और सहायता नंबर",
+  "Official public contacts and support numbers for your area.": "आपके क्षेत्र के आधिकारिक सार्वजनिक संपर्क और सहायता नंबर।",
+  "Area": "क्षेत्र",
+  "Choose your area": "अपना क्षेत्र चुनें",
+  "Loading public contacts...": "सार्वजनिक संपर्क लोड हो रहे हैं...",
+  "Filter contacts by type": "संपर्क प्रकार के अनुसार फ़िल्टर करें",
+  "All": "सभी",
+  "Representatives": "जनप्रतिनिधि",
+  "Authorities": "प्राधिकरण",
+  "Emergency": "आपातकाल",
+  "Helplines": "हेल्पलाइन",
+  "Local authorities": "स्थानीय प्राधिकरण",
+  "Public contact": "सार्वजनिक संपर्क",
+  "Choose your area to see nearby authorities and representatives.": "पास के प्राधिकरण और जनप्रतिनिधि देखने के लिए अपना क्षेत्र चुनें।",
+  "No public contacts match this area and category yet. Try All to view national helplines.": "इस क्षेत्र और श्रेणी के लिए अभी संपर्क उपलब्ध नहीं हैं। राष्ट्रीय हेल्पलाइन देखने के लिए सभी चुनें।",
+  "Contact source": "संपर्क स्रोत",
+  "Representative coverage depends on your exact constituency. Check the linked source for current details. For immediate emergencies, call 112.": "जनप्रतिनिधि आपके विधानसभा या लोकसभा क्षेत्र के अनुसार होते हैं। नवीनतम जानकारी के लिए स्रोत देखें। आपात स्थिति में 112 पर कॉल करें।"
+});
+
 const originalText = new WeakMap();
 const lastRenderedText = new WeakMap();
 const originalAttrs = new WeakMap();

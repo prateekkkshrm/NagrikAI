@@ -94,15 +94,18 @@ flowchart TD
 - **Weather & CPCB Air Quality**: Live meteorological forecasts paired with accurate Indian Central Pollution Control Board (CPCB) breakpoint calculation across $PM_{2.5}$, $PM_{10}$, $NO_2$, and $SO_2$.
 - **City AI & Voice Assistant**: Multilingual city intelligence bot with persisted chat sessions and speech recognition integration.
 - **Bilingual Engine**: Real-time English ↔ Hindi (`हिन्दी`) translation with accessibility controls (high contrast, reduced motion).
+- **Public Help Directory**: Location-aware public contacts for Greater Noida, including constituency-labeled representatives, local authorities, and national helplines.
 
 ### 2. Municipal Administration Portal (`nagrikai-admin`)
 - **Live Display View**: High-level geographic monitor tracking active complaints, clusters, and priority breakdowns.
 - **AuthoMeter**: Department performance analytics measuring median resolution duration, backlog ratios, and authority responsiveness.
 - **Issue Fixed View**: Verification console allowing field engineers to upload fix proof and dispatch community re-check verifications.
 - **AI Municipal Assistant**: Automated query resolution and report summarization for civic administrators.
+- **Help Directory**: Admin-managed public contacts with location aliases, constituency coverage, source links, verification dates, and publish/hide controls.
 
 ### 3. Supabase Backend & Edge Functions (`supabase/`)
 - **PostgreSQL Schemas & Migrations**: Complete relational schema with RLS security policies covering `reports`, `evidence`, `community_corroborations`, `authorities`, and `audit_trails`.
+- **`help_directory_contacts`**: Public read-only contacts; updates are restricted to the authenticated `admin-portal` Edge Function.
 - **`assess-groundtruth`**: Deno edge function evaluating photo similarity, fill quality, and evidence corroboration.
 - **`admin-portal`**: Secured API for administrative actions, analytics querying, and status dispatch.
 - **`send-email-otp` & `verify-email-otp`**: Robust passwordless verification flow with rate limiting.
@@ -132,10 +135,11 @@ NagrikAI/
 │   ├── android/                 # Native Android Capacitor wrapper
 │   ├── public/                  # Static assets & icons
 │   ├── src/
-│   │   ├── App.jsx              # Main application shell & 30-screen router
+│   │   ├── App.jsx              # Main application shell & screen router
 │   │   ├── AskAIScreen.jsx      # City AI conversational screen
 │   │   ├── AskAIConversations.jsx # Multi-session chat history
 │   │   ├── GroundTruthScreens.jsx # Evidence review & repair verification UI
+│   │   ├── PublicHelpDirectory.jsx # Location-aware official contacts & helplines
 │   │   ├── groundtruthService.js # Business logic for reports & corroboration
 │   │   ├── WeatherSky.jsx       # Dynamic weather & ambient sky rendering
 │   │   ├── LocationPicker.jsx   # Interactive map pin selection
@@ -153,7 +157,8 @@ NagrikAI/
 │   │       ├── LiveDisplayView.jsx   # Live incident feed & map
 │   │       ├── AuthoMeterView.jsx    # Departmental SLA benchmarking
 │   │       ├── IssueFixedView.jsx    # Resolution validation workflow
-│   │       └── AiAssistantView.jsx   # Administrative AI Copilot
+│   │       ├── AiAssistantView.jsx   # Administrative AI Copilot
+│   │       └── HelpDirectoryView.jsx # Admin-managed public directory
 │   ├── vite.config.js
 │   └── package.json
 │
@@ -214,9 +219,12 @@ The admin console will start on `http://localhost:5174/`.
 ```bash
 supabase login
 supabase link --project-ref your-project-id
+supabase db push
 supabase functions deploy assess-groundtruth
 supabase functions deploy admin-portal
 ```
+
+The public help-directory migration seeds Greater Noida authority and representative contacts plus national helplines. Admins can add, edit, verify, publish, or hide entries from the **Help Directory** section of the admin portal.
 
 ---
 

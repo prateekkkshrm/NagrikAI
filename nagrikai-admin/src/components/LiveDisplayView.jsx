@@ -114,12 +114,12 @@ export default function LiveDisplayView({ reports, authoMeter, onSelectReport })
                   const isResolved = r.status === "Resolved";
                   const isFake = r.authenticity_verdict === "fake_report";
                   const color = isResolved
-                    ? "#10b981"
+                    ? "#43885b"
                     : isFake
-                      ? "#64748b"
+                      ? "#89988c"
                       : sla.overdue || r.severity === "High"
                         ? "#ef4444"
-                        : "#f59e0b";
+                        : "#d88936";
 
                   return (
                     <CircleMarker
@@ -151,7 +151,7 @@ export default function LiveDisplayView({ reports, authoMeter, onSelectReport })
                               padding: "4px 8px",
                               borderRadius: 6,
                               border: "none",
-                              background: "#0f1c2e",
+                              background: "#24583b",
                               color: "#fff",
                               cursor: "pointer",
                             }}
